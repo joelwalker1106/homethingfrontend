@@ -6,3 +6,8 @@
 .app-main {
   display: block;
 }
+
+.app-main--admin {
+  min-height: 100vh;
+  background: var(--page);
+}

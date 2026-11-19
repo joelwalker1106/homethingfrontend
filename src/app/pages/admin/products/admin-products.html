@@ -1,0 +1,60 @@
+<section class="admin-products">
+  <header class="page-head">
+    <div>
+      <h1>商品管理</h1>
+      <p>管理商品上架、詳情內容與前台顯示資料</p>
+    </div>
+    <a routerLink="/admin/products/new" class="btn-primary">新增商品</a>
+  </header>
+
+  @if (loading()) {
+    <div class="state">載入中...</div>
+  } @else if (error(); as message) {
+    <div class="state state--error">{{ message }}</div>
+  } @else if (!products().length) {
+    <div class="state">目前資料庫沒有商品，點「新增商品」開始上架。</div>
+  } @else {
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>商品</th>
+            <th>分類</th>
+            <th>型號</th>
+            <th></th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (product of products(); track product.id) {
+            <tr>
+              <td>
+                <div class="product-cell">
+                  <img [src]="product.image" [alt]="product.name" />
+                  <div>
+                    <strong>{{ product.name }}</strong>
+                    <span>{{ product.id }}</span>
+                  </div>
+                </div>
+              </td>
+              <td>{{ product.categoryName || product.category || '-' }}</td>
+              <td>{{ product.modelNumber || '-' }}</td>
+              <td class="end">
+                <a [routerLink]="['/admin/products', product.id]">編輯</a>
+                @if (product.category) {
+                  <a
+                    class="preview"
+                    [routerLink]="['/products', product.category, product.id]"
+                    target="_blank"
+                    rel="noopener"
+                  >
+                    預覽
+                  </a>
+                }
+              </td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+  }
+</section>

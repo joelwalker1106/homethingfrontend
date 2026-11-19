@@ -46,7 +46,21 @@
     </nav>
 
     <div class="utils">
-      <button type="button" class="icon-btn" aria-label="會員">
+      @if (isAdmin()) {
+        <a
+          class="admin-entry"
+          routerLink="/admin"
+          (click)="closeMenu()"
+        >
+          管理後台
+        </a>
+      }
+      <a
+        class="icon-btn"
+        [routerLink]="accountLink()"
+        [attr.aria-label]="accountLabel()"
+        (click)="closeMenu()"
+      >
         <svg viewBox="0 0 24 24" fill="none">
           <circle cx="12" cy="8" r="3.2" stroke="currentColor" stroke-width="1.8" />
           <path
@@ -56,7 +70,7 @@
             stroke-linecap="round"
           />
         </svg>
-      </button>
+      </a>
       <button type="button" class="icon-btn" aria-label="購物車">
         <svg viewBox="0 0 24 24" fill="none">
           <path

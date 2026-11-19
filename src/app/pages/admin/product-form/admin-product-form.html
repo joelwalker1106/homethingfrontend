@@ -1,0 +1,210 @@
+<section class="admin-page">
+  <header class="admin-header">
+    <div>
+      <a routerLink="/admin/products" class="back">← 回到商品列表</a>
+      <h1>{{ isNew() ? '新增商品' : '編輯商品' }}</h1>
+    </div>
+  </header>
+
+  @if (loading()) {
+    <div class="state">載入中...</div>
+  } @else {
+    <form class="form" (ngSubmit)="submit()">
+      <section class="panel">
+        <h2>基本資料</h2>
+        <div class="grid">
+          <label>
+            <span>商品 ID</span>
+            <input name="id" [(ngModel)]="form.id" [readonly]="!isNew()" required />
+          </label>
+          <label>
+            <span>商品名稱</span>
+            <input name="name" [(ngModel)]="form.name" required />
+          </label>
+          <label>
+            <span>分類</span>
+            <select name="category" [(ngModel)]="form.category" required>
+              <option value="" disabled>請選擇分類</option>
+              @for (category of categories(); track category.id) {
+                <option [value]="category.id">{{ category.name }}</option>
+              }
+            </select>
+          </label>
+          <label>
+            <span>分類標籤（詳情頁 chip）</span>
+            <input name="categoryLabel" [(ngModel)]="form.categoryLabel" />
+          </label>
+          <label>
+            <span>型號</span>
+            <input name="modelNumber" [(ngModel)]="form.modelNumber" />
+          </label>
+          <label>
+            <span>證號</span>
+            <input name="licenseNo" [(ngModel)]="form.licenseNo" />
+          </label>
+          <label>
+            <span>主圖 URL</span>
+            <input name="image" [(ngModel)]="form.image" required />
+          </label>
+          <label class="full">
+            <span>圖庫 URL（每行一張）</span>
+            <textarea name="imagesText" rows="4" [(ngModel)]="form.imagesText"></textarea>
+          </label>
+          <label>
+            <span>價格</span>
+            <input name="price" type="number" [(ngModel)]="form.price" />
+          </label>
+          <label>
+            <span>原價</span>
+            <input name="originalPrice" type="number" [(ngModel)]="form.originalPrice" />
+          </label>
+          <label>
+            <span>評分</span>
+            <input name="rating" type="number" step="0.1" [(ngModel)]="form.rating" />
+          </label>
+          <label>
+            <span>評價數</span>
+            <input name="reviewCount" type="number" [(ngModel)]="form.reviewCount" />
+          </label>
+          <label>
+            <span>Badge</span>
+            <select name="badge" [(ngModel)]="form.badge">
+              <option value="">無</option>
+              <option value="hot">hot</option>
+              <option value="new">new</option>
+            </select>
+          </label>
+          <label class="checkbox">
+            <input name="hidePrice" type="checkbox" [(ngModel)]="form.hidePrice" />
+            <span>隱藏價格（顯示洽詢）</span>
+          </label>
+          <div class="tabs full">
+            <span>首頁分頁標籤</span>
+            <div class="tab-row">
+              <label><input type="checkbox" name="tabHot" [(ngModel)]="form.tabs.hot" /> 熱銷</label>
+              <label><input type="checkbox" name="tabNew" [(ngModel)]="form.tabs.new" /> 最新</label>
+              <label><input type="checkbox" name="tabSale" [(ngModel)]="form.tabs.sale" /> 優惠</label>
+            </div>
+          </div>
+          <label class="full">
+            <span>摘要</span>
+            <textarea name="summary" rows="2" [(ngModel)]="form.summary" required></textarea>
+          </label>
+          <label class="full">
+            <span>描述</span>
+            <textarea name="description" rows="4" [(ngModel)]="form.description" required></textarea>
+          </label>
+          <label class="full">
+            <span>洽詢說明</span>
+            <input name="inquiryNote" [(ngModel)]="form.inquiryNote" />
+          </label>
+        </div>
+      </section>
+
+      <section class="panel">
+        <h2>詳情頁介紹</h2>
+        <div class="grid">
+          <label>
+            <span>介紹標題</span>
+            <input name="introTitle" [(ngModel)]="form.introTitle" />
+          </label>
+          <label>
+            <span>介紹圖片</span>
+            <input name="introImage" [(ngModel)]="form.introImage" />
+          </label>
+          <label class="full">
+            <span>介紹內文</span>
+            <textarea name="introBody" rows="4" [(ngModel)]="form.introBody"></textarea>
+          </label>
+          <label class="full">
+            <span>介紹重點（每行一項）</span>
+            <textarea name="introBulletsText" rows="4" [(ngModel)]="form.introBulletsText"></textarea>
+          </label>
+          <label class="full">
+            <span>Highlights（每行一項）</span>
+            <textarea name="highlightsText" rows="3" [(ngModel)]="form.highlightsText"></textarea>
+          </label>
+          <label>
+            <span>CTA 標題</span>
+            <input name="ctaBannerTitle" [(ngModel)]="form.ctaBannerTitle" />
+          </label>
+          <label>
+            <span>CTA 按鈕文字</span>
+            <input name="ctaBannerButton" [(ngModel)]="form.ctaBannerButton" />
+          </label>
+        </div>
+      </section>
+
+      <section class="panel">
+        <div class="panel-head">
+          <h2>規格</h2>
+          <button type="button" class="btn btn--ghost" (click)="addSpec()">新增規格</button>
+        </div>
+        @for (spec of form.specs; track $index; let i = $index) {
+          <div class="row-2">
+            <input [(ngModel)]="spec.label" [name]="'specLabel' + i" placeholder="項目" />
+            <input [(ngModel)]="spec.value" [name]="'specValue' + i" placeholder="內容" />
+            <button type="button" class="link-btn" (click)="removeSpec(i)">移除</button>
+          </div>
+        }
+      </section>
+
+      <section class="panel">
+        <div class="panel-head">
+          <h2>使用方式</h2>
+          <button type="button" class="btn btn--ghost" (click)="addUsageStep()">新增步驟</button>
+        </div>
+        @for (step of form.usageSteps; track $index; let i = $index) {
+          <div class="stack">
+            <input [(ngModel)]="step.title" [name]="'usageTitle' + i" placeholder="步驟標題" />
+            <textarea [(ngModel)]="step.body" [name]="'usageBody' + i" rows="2" placeholder="步驟說明"></textarea>
+            <button type="button" class="link-btn" (click)="removeUsageStep(i)">移除</button>
+          </div>
+        }
+      </section>
+
+      <section class="panel">
+        <div class="panel-head">
+          <h2>常見問題</h2>
+          <button type="button" class="btn btn--ghost" (click)="addFaq()">新增 FAQ</button>
+        </div>
+        @for (faq of form.faqs; track $index; let i = $index) {
+          <div class="stack">
+            <input [(ngModel)]="faq.question" [name]="'faqQ' + i" placeholder="問題" />
+            <textarea [(ngModel)]="faq.answer" [name]="'faqA' + i" rows="2" placeholder="回答"></textarea>
+            <button type="button" class="link-btn" (click)="removeFaq(i)">移除</button>
+          </div>
+        }
+      </section>
+
+      <section class="panel">
+        <div class="panel-head">
+          <h2>特色卡片</h2>
+          <button type="button" class="btn btn--ghost" (click)="addFeatureCard()">新增卡片</button>
+        </div>
+        @for (card of form.featureCards; track $index; let i = $index) {
+          <div class="row-3">
+            <input [(ngModel)]="card.iconKey" [name]="'cardIcon' + i" placeholder="iconKey" />
+            <input [(ngModel)]="card.title" [name]="'cardTitle' + i" placeholder="標題" />
+            <input [(ngModel)]="card.description" [name]="'cardDesc' + i" placeholder="說明" />
+            <button type="button" class="link-btn" (click)="removeFeatureCard(i)">移除</button>
+          </div>
+        }
+      </section>
+
+      @if (error(); as message) {
+        <p class="feedback feedback--error">{{ message }}</p>
+      }
+      @if (success(); as message) {
+        <p class="feedback feedback--ok">{{ message }}</p>
+      }
+
+      <div class="form-actions">
+        <button type="submit" class="btn btn--primary" [disabled]="saving()">
+          {{ saving() ? '儲存中...' : '儲存商品' }}
+        </button>
+        <a routerLink="/admin/products" class="btn btn--ghost">取消</a>
+      </div>
+    </form>
+  }
+</section>

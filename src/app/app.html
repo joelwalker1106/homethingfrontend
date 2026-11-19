@@ -1,5 +1,9 @@
-<app-menu />
-<main class="app-main">
+@if (showSiteChrome()) {
+  <app-menu />
+}
+<main class="app-main" [class.app-main--admin]="!showSiteChrome()">
   <router-outlet />
 </main>
-<app-site-footer />
+@if (showSiteChrome()) {
+  <app-site-footer />
+}

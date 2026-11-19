@@ -88,6 +88,24 @@
   gap: 6px;
 }
 
+.admin-entry {
+  display: inline-flex;
+  align-items: center;
+  height: 36px;
+  padding: 0 14px;
+  margin-right: 4px;
+  border-radius: 999px;
+  background: var(--blue);
+  color: #fff;
+  font-size: 13px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.admin-entry:hover {
+  background: var(--blue-dark);
+}
+
 .icon-btn,
 .menu-btn {
   position: relative;
@@ -171,5 +189,11 @@
 
   .icon-btn[aria-label='搜尋'] {
     display: none;
+  }
+
+  .admin-entry {
+    font-size: 12px;
+    padding: 0 10px;
+    height: 32px;
   }
 }

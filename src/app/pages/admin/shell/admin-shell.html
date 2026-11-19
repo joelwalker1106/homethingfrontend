@@ -1,0 +1,136 @@
+<div class="admin-shell" [class.is-menu-open]="menuOpen()">
+  <aside class="sidebar">
+    <a class="brand" routerLink="/admin" (click)="closeMenu()">
+      <img src="/images/HomeThing_Care_House_Heart_Watermark.svg" alt="" />
+      <span>
+        <strong>弘新醫療器材</strong>
+        <small>HomeThing Care</small>
+      </span>
+    </a>
+
+    <nav class="side-nav">
+      <a
+        routerLink="/admin"
+        routerLinkActive="is-active"
+        [routerLinkActiveOptions]="{ exact: true }"
+        (click)="closeMenu()"
+      >
+        <span class="nav-icon" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none">
+            <path d="M4 10.5 12 4l8 6.5V20a1 1 0 0 1-1 1h-5v-6H10v6H5a1 1 0 0 1-1-1v-9.5Z" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/>
+          </svg>
+        </span>
+        儀表板
+      </a>
+
+      <button type="button" class="nav-group" [class.is-open]="contentOpen()" (click)="toggleContent()">
+        <span class="nav-icon" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none">
+            <rect x="4" y="4" width="16" height="16" rx="2" stroke="currentColor" stroke-width="1.7"/>
+            <path d="M4 9h16M9 9v11" stroke="currentColor" stroke-width="1.7"/>
+          </svg>
+        </span>
+        <span>網站內容</span>
+        <span class="chevron" aria-hidden="true">▾</span>
+      </button>
+      @if (contentOpen()) {
+        <div class="subnav">
+          <a href="#" (click)="$event.preventDefault(); closeMenu()">首頁 Banner</a>
+          <a href="#" (click)="$event.preventDefault(); closeMenu()">熱門分類</a>
+          <a href="#" (click)="$event.preventDefault(); closeMenu()">最新消息</a>
+        </div>
+      }
+
+      <a routerLink="/admin/products" routerLinkActive="is-active" (click)="closeMenu()">
+        <span class="nav-icon" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none">
+            <path d="M5 7h14l-1.2 12H6.2L5 7Z" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/>
+            <path d="M9 10V7.5a3 3 0 0 1 6 0V10" stroke="currentColor" stroke-width="1.7"/>
+          </svg>
+        </span>
+        商品管理
+      </a>
+
+      <a href="#" (click)="$event.preventDefault(); closeMenu()">
+        <span class="nav-icon" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none">
+            <path d="M4 7h6l2 3h8v9a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7Z" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/>
+          </svg>
+        </span>
+        商品分類
+      </a>
+
+      <a href="#" (click)="$event.preventDefault(); closeMenu()">
+        <span class="nav-icon" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none">
+            <rect x="3.5" y="5" width="17" height="14" rx="2" stroke="currentColor" stroke-width="1.7"/>
+            <circle cx="9" cy="11" r="2" stroke="currentColor" stroke-width="1.7"/>
+            <path d="m13 16 2.2-2.5L20 16" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/>
+          </svg>
+        </span>
+        媒體庫
+      </a>
+
+      <a href="#" (click)="$event.preventDefault(); closeMenu()">
+        <span class="nav-icon" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none">
+            <path d="M4 7h16M4 12h16M4 17h10" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/>
+          </svg>
+        </span>
+        導覽選單
+      </a>
+    </nav>
+
+    <div class="side-footer">
+      <a href="#" class="settings" (click)="$event.preventDefault(); closeMenu()">
+        <span class="nav-icon" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none">
+            <circle cx="12" cy="12" r="3" stroke="currentColor" stroke-width="1.7"/>
+            <path d="M12 3.5v2.2M12 18.3v2.2M3.5 12h2.2M18.3 12h2.2M5.7 5.7l1.6 1.6M16.7 16.7l1.6 1.6M18.3 5.7l-1.6 1.6M7.3 16.7l-1.6 1.6" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/>
+          </svg>
+        </span>
+        網站設定
+      </a>
+    </div>
+  </aside>
+
+  <div class="workspace">
+    <header class="topbar">
+      <div class="topbar-left">
+        <button type="button" class="menu-toggle" aria-label="開啟選單" (click)="menuOpen.set(!menuOpen())">
+          <span></span><span></span><span></span>
+        </button>
+        <nav class="crumb" aria-label="麵包屑">
+          <a routerLink="/">Home</a>
+          <span>/</span>
+          <span>{{ breadcrumb() }}</span>
+        </nav>
+      </div>
+
+      <div class="topbar-right">
+        <a routerLink="/" class="front-btn">
+          <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
+            <path d="M14 5h5v5M19 5 10 14" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+            <path d="M11 5H6a1 1 0 0 0-1 1v12a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>
+          </svg>
+          前往前台
+        </a>
+        <div class="profile">
+          <button type="button" class="avatar" [attr.aria-label]="username()">
+            <svg viewBox="0 0 24 24" fill="none">
+              <circle cx="12" cy="8" r="3.2" stroke="currentColor" stroke-width="1.7"/>
+              <path d="M5 19c1.5-3.2 4-4.8 7-4.8S17.5 15.8 19 19" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/>
+            </svg>
+          </button>
+          <button type="button" class="logout" (click)="logout()">登出</button>
+        </div>
+      </div>
+    </header>
+
+    <main class="content">
+      <router-outlet />
+    </main>
+  </div>
+
+  <button type="button" class="backdrop" aria-label="關閉選單" (click)="closeMenu()"></button>
+</div>

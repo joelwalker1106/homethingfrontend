@@ -1,0 +1,31 @@
+<section class="login">
+  <form class="card" (ngSubmit)="submit()">
+    <p class="eyebrow">HomeThing</p>
+    <h1>登入</h1>
+    <p class="hint">請輸入帳號與密碼</p>
+
+    <label>
+      <span>帳號</span>
+      <input name="username" [(ngModel)]="username" autocomplete="username" required />
+    </label>
+
+    <label>
+      <span>密碼</span>
+      <input
+        name="password"
+        type="password"
+        [(ngModel)]="password"
+        autocomplete="current-password"
+        required
+      />
+    </label>
+
+    @if (error(); as message) {
+      <p class="error">{{ message }}</p>
+    }
+
+    <button type="submit" class="btn btn--primary" [disabled]="loading()">
+      {{ loading() ? '登入中...' : '登入' }}
+    </button>
+  </form>
+</section>

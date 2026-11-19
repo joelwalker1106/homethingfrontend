@@ -1,0 +1,110 @@
+<section class="dashboard">
+  <header class="page-head">
+    <div>
+      <h1>網站管理總覽</h1>
+      <p class="hello">
+        <span aria-hidden="true">☀</span>
+        {{ greeting }}
+      </p>
+    </div>
+  </header>
+
+  <div class="stats">
+    @for (stat of stats; track stat.key) {
+      <article class="stat-card">
+        <div class="stat-card__icon" aria-hidden="true">
+          @switch (stat.icon) {
+            @case ('box') {
+              <svg viewBox="0 0 24 24" fill="none"><path d="M4 8.5 12 4l8 4.5v9L12 22l-8-4.5v-9Z" stroke="currentColor" stroke-width="1.7"/><path d="M12 12v10M4 8.5l8 3.5 8-3.5" stroke="currentColor" stroke-width="1.7"/></svg>
+            }
+            @case ('image') {
+              <svg viewBox="0 0 24 24" fill="none"><rect x="3.5" y="5" width="17" height="14" rx="2" stroke="currentColor" stroke-width="1.7"/><circle cx="9" cy="10.5" r="1.8" stroke="currentColor" stroke-width="1.7"/><path d="m8 16 3.2-3.5L14 15l2-2.2L20 16" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg>
+            }
+            @case ('grid') {
+              <svg viewBox="0 0 24 24" fill="none"><rect x="4" y="4" width="7" height="7" rx="1.5" stroke="currentColor" stroke-width="1.7"/><rect x="13" y="4" width="7" height="7" rx="1.5" stroke="currentColor" stroke-width="1.7"/><rect x="4" y="13" width="7" height="7" rx="1.5" stroke="currentColor" stroke-width="1.7"/><rect x="13" y="13" width="7" height="7" rx="1.5" stroke="currentColor" stroke-width="1.7"/></svg>
+            }
+            @default {
+              <svg viewBox="0 0 24 24" fill="none"><path d="M7 4h8l4 4v12a1 1 0 0 1-1 1H7a1 1 0 0 1-1-1V5a1 1 0 0 1 1-1Z" stroke="currentColor" stroke-width="1.7"/><path d="M15 4v4h4M8 12h8M8 16h6" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg>
+            }
+          }
+        </div>
+        <div class="stat-card__body">
+          <span>{{ stat.label }}</span>
+          <strong>{{ statValue(stat.key) }}</strong>
+        </div>
+        <span class="stat-card__arrow" aria-hidden="true">›</span>
+      </article>
+    }
+  </div>
+
+  <section class="block">
+    <h2><span class="bar"></span>首頁內容管理</h2>
+    <div class="home-cards">
+      <article class="manage-card">
+        <h3>首頁 Banner</h3>
+        <p>管理網站首頁輪播與主視覺內容。</p>
+        <div class="preview preview--banner">
+          <img src="/images/hero-store.jpg" alt="首頁 Banner 預覽" />
+        </div>
+        <button type="button" class="manage-btn">管理 Banner ›</button>
+      </article>
+
+      <article class="manage-card">
+        <h3>熱門分類</h3>
+        <p>調整首頁顯示的商品分類與排序。</p>
+        <div class="preview preview--cats">
+          @for (item of categoryThumbs; track item.label) {
+            <div class="cat-thumb">
+              <img [src]="item.image" [alt]="item.label" />
+              <span>{{ item.label }}</span>
+            </div>
+          }
+        </div>
+        <button type="button" class="manage-btn">管理分類 ›</button>
+      </article>
+
+      <article class="manage-card">
+        <h3>最新消息</h3>
+        <p>發佈與編輯首頁最新消息內容。</p>
+        <div class="preview preview--news">
+          <img src="/images/product-bp-basic.png" alt="最新消息預覽" />
+          <div>
+            <strong>居家健康照護小知識</strong>
+            <span>2026/11/10</span>
+          </div>
+        </div>
+        <button type="button" class="manage-btn">管理消息 ›</button>
+      </article>
+    </div>
+  </section>
+
+  <section class="block">
+    <h2><span class="bar"></span>最近更新</h2>
+    <div class="table-card">
+      <table>
+        <thead>
+          <tr>
+            <th>類型</th>
+            <th>內容</th>
+            <th>更新時間</th>
+            <th>操作</th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (item of recentItems; track item.content) {
+            <tr>
+              <td>
+                <span class="type" [attr.data-type]="item.type">{{ item.typeLabel }}</span>
+              </td>
+              <td>{{ item.content }}</td>
+              <td>{{ item.updatedAt }}</td>
+              <td>
+                <a [routerLink]="item.link" class="edit-link">編輯</a>
+              </td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+  </section>
+</section>
