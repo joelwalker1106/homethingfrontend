@@ -1,8 +1,12 @@
 import { Routes } from '@angular/router';
 import { adminGuard } from './guards/admin.guard';
+import { AdminBanners } from './pages/admin/banners/admin-banners';
 import { AdminDashboard } from './pages/admin/dashboard/admin-dashboard';
-import { AdminProductForm } from './pages/admin/product-form/admin-product-form';
+import { AdminHomeCategories } from './pages/admin/home-categories/admin-home-categories';
+import { AdminMenus } from './pages/admin/menus/admin-menus';
+import { AdminNews } from './pages/admin/news/admin-news';
 import { AdminProducts } from './pages/admin/products/admin-products';
+import { AdminSettings } from './pages/admin/settings/admin-settings';
 import { AdminShell } from './pages/admin/shell/admin-shell';
 import { CategoryProducts } from './pages/category-products/category-products';
 import { Login } from './pages/login/login';
@@ -15,14 +19,20 @@ export const routes: Routes = [
   { path: 'products/:categoryId/:productId', component: ProductDetail },
   { path: 'login', component: Login },
   {
-    path: 'admin',
+    path: 'dashboard',
     component: AdminShell,
     canActivate: [adminGuard],
     children: [
       { path: '', component: AdminDashboard },
+      { path: 'banners', component: AdminBanners },
+      { path: 'home-categories', component: AdminHomeCategories },
+      { path: 'news', component: AdminNews },
+      { path: 'menus', component: AdminMenus },
+      { path: 'settings', component: AdminSettings },
       { path: 'products', component: AdminProducts },
-      { path: 'products/new', component: AdminProductForm },
-      { path: 'products/:productId', component: AdminProductForm },
+      { path: 'products/new', redirectTo: '/dashboard/products' },
+      { path: 'products/:productId', redirectTo: '/dashboard/products' },
     ],
   },
+  { path: 'admin', redirectTo: 'dashboard', pathMatch: 'prefix' },
 ];

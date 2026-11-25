@@ -1,0 +1,237 @@
+<section class="news-page">
+  <header class="page-head">
+    <div class="page-head__title">
+      <span class="title-icon" aria-hidden="true">📢</span>
+      <div>
+        <h1>最新消息管理</h1>
+        <p>管理網站的最新消息與活動公告，發布醫材新知、門市活動或重要通知。</p>
+      </div>
+    </div>
+  </header>
+
+  @if (error(); as message) {
+    <p class="feedback">{{ message }}</p>
+  }
+
+  <section class="card list-card">
+    <div class="list-toolbar">
+      <div class="toolbar-left">
+        <span class="list-tab">文章列表 ({{ itemCount() }})</span>
+        <select
+          class="filter"
+          [ngModel]="statusFilter()"
+          (ngModelChange)="setStatusFilter($event)"
+        >
+          <option value="all">全部狀態</option>
+          <option value="published">已發布</option>
+          <option value="draft">草稿</option>
+        </select>
+        <label class="search">
+          <span aria-hidden="true">⌕</span>
+          <input
+            type="search"
+            placeholder="搜尋標題或內容..."
+            [ngModel]="keyword()"
+            (ngModelChange)="setKeyword($event)"
+          />
+        </label>
+      </div>
+      <button type="button" class="btn-primary" (click)="startCreate()">+ 新增文章</button>
+    </div>
+
+    @if (loading()) {
+      <div class="state">載入中...</div>
+    } @else if (!filteredItems().length) {
+      <div class="state">尚無符合條件的文章。</div>
+    } @else {
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th class="check">
+                <input
+                  type="checkbox"
+                  [checked]="allSelected()"
+                  (change)="toggleSelectAll(($any($event.target)).checked)"
+                />
+              </th>
+              <th>排序</th>
+              <th>封面圖片</th>
+              <th>標題</th>
+              <th>發布日期</th>
+              <th>狀態</th>
+              <th>操作</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (item of pagedItems(); track item.id) {
+              <tr [class.is-active]="dialogOpen() && editingId() === item.id">
+                <td class="check">
+                  <input
+                    type="checkbox"
+                    [checked]="isSelected(item.id)"
+                    (change)="toggleSelect(item.id, ($any($event.target)).checked)"
+                  />
+                </td>
+                <td class="sort">
+                  <span class="drag" aria-hidden="true">⋮⋮</span>
+                  <strong>{{ item.sortOrder }}</strong>
+                </td>
+                <td>
+                  <img class="thumb" [src]="item.image" [alt]="item.title" />
+                </td>
+                <td>
+                  <strong class="title">{{ item.title }}</strong>
+                  <span class="tag {{ categoryClass(item.category) }}">{{ item.category }}</span>
+                </td>
+                <td class="muted">{{ item.publishedAt }}</td>
+                <td>
+                  <label class="switch">
+                    <input
+                      type="checkbox"
+                      [checked]="item.enabled"
+                      (change)="toggleEnabled(item, ($any($event.target)).checked)"
+                    />
+                    <span class="slider"></span>
+                    <span class="switch-label">{{ item.enabled ? '已發布' : '草稿' }}</span>
+                  </label>
+                </td>
+                <td class="actions">
+                  <button type="button" class="icon-action" title="編輯" (click)="startEdit(item)">
+                    <svg viewBox="0 0 24 24" fill="none"><path d="M4 20h4l10-10-4-4L4 16v4Z" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/><path d="m12 6 4 4" stroke="currentColor" stroke-width="1.7"/></svg>
+                  </button>
+                  <button type="button" class="icon-action" title="複製" (click)="duplicate(item)">
+                    <svg viewBox="0 0 24 24" fill="none"><rect x="8" y="8" width="11" height="11" rx="2" stroke="currentColor" stroke-width="1.7"/><path d="M5 15V6a2 2 0 0 1 2-2h9" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg>
+                  </button>
+                  <button type="button" class="icon-action danger" title="刪除" (click)="remove(item)">
+                    <svg viewBox="0 0 24 24" fill="none"><path d="M5 8h14M10 11v6M14 11v6M8 8l1-3h6l1 3M7 8l1 12h8l1-12" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                  </button>
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+
+      <div class="pager">
+        <span>每頁顯示 {{ pageSize() }}</span>
+        <span>共 {{ itemCount() }} 筆</span>
+        <div class="pager-btns">
+          <button type="button" (click)="goPage(page() - 1)" [disabled]="page() <= 1">‹</button>
+          <span class="page-num">{{ page() }}</span>
+          <button type="button" (click)="goPage(page() + 1)" [disabled]="page() >= totalPages()">›</button>
+        </div>
+      </div>
+    }
+  </section>
+</section>
+
+@if (dialogOpen()) {
+  <div class="dialog-backdrop" (click)="onDialogBackdrop($event)" role="presentation">
+    <div
+      class="dialog"
+      role="dialog"
+      aria-modal="true"
+      [attr.aria-label]="editorTitle()"
+      (click)="$event.stopPropagation()"
+    >
+      <header class="dialog__head">
+        <h2><span class="bar"></span>{{ editorTitle() }}</h2>
+        <button type="button" class="dialog__close" aria-label="關閉" (click)="closeDialog()">×</button>
+      </header>
+
+      <form class="editor" (ngSubmit)="save()">
+        <div class="dialog__body">
+          <label>
+            <span>文章標題 <em>*</em></span>
+            <input name="title" [(ngModel)]="form.title" required />
+          </label>
+
+          <label>
+            <span>文章分類</span>
+            <select name="category" [(ngModel)]="form.category">
+              @for (category of categories; track category) {
+                <option [value]="category">{{ category }}</option>
+              }
+            </select>
+          </label>
+
+          <div class="image-field">
+            <span class="field-label">封面圖片 <em>*</em></span>
+            <div class="image-row">
+              <div class="image-box">
+                @if (form.image) {
+                  <img [src]="form.image" [alt]="form.title || '封面預覽'" />
+                } @else {
+                  <div class="image-empty">尚未選擇圖片</div>
+                }
+                <div class="image-actions">
+                  <label class="image-edit" [class.is-busy]="uploading()">
+                    <input type="file" accept="image/jpeg,image/png,image/webp,image/gif" hidden (change)="onFileSelected($event)" />
+                    <svg viewBox="0 0 24 24" fill="none"><path d="M4 20h4l10-10-4-4L4 16v4Z" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/><path d="m12 6 4 4" stroke="currentColor" stroke-width="1.7"/></svg>
+                  </label>
+                  @if (form.image) {
+                    <button type="button" class="image-edit danger" (click)="clearImage()" title="移除圖片">
+                      <svg viewBox="0 0 24 24" fill="none"><path d="M5 8h14M10 11v6M14 11v6M8 8l1-3h6l1 3M7 8l1 12h8l1-12" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                    </button>
+                  }
+                </div>
+              </div>
+              <p class="hint">建議尺寸：1200 × 630 px<br />支援 JPG、PNG、WebP<br />檔案大小建議 5MB 以內</p>
+            </div>
+          </div>
+
+          <div class="content-field">
+            <span class="field-label">文章內容</span>
+            <div class="rte">
+              <div class="rte-toolbar">
+                <button type="button" (click)="applyFormat('undo')" title="復原">↶</button>
+                <button type="button" (click)="applyFormat('redo')" title="重做">↷</button>
+                <button type="button" (click)="applyFormat('formatBlock', 'H3')" title="標題">H</button>
+                <button type="button" (click)="applyFormat('bold')" title="粗體"><b>B</b></button>
+                <button type="button" (click)="applyFormat('italic')" title="斜體"><i>I</i></button>
+                <button type="button" (click)="applyFormat('underline')" title="底線"><u>U</u></button>
+                <button type="button" (click)="applyFormat('insertUnorderedList')" title="項目清單">•</button>
+                <button type="button" (click)="applyFormat('insertOrderedList')" title="編號清單">1.</button>
+                <button type="button" (click)="insertLink()" title="連結">🔗</button>
+              </div>
+              <div
+                #editor
+                class="rte-body"
+                contenteditable="true"
+                (input)="onEditorInput()"
+              ></div>
+            </div>
+          </div>
+
+          <div class="row-2">
+            <label>
+              <span>發布時間</span>
+              <input name="publishedAt" [(ngModel)]="form.publishedAt" placeholder="YYYY/MM/DD HH:mm" />
+            </label>
+            <div>
+              <span class="field-label">狀態</span>
+              <label class="switch">
+                <input type="checkbox" name="enabled" [(ngModel)]="form.enabled" />
+                <span class="slider"></span>
+                <span class="switch-label">{{ form.enabled ? '已發布' : '草稿' }}</span>
+              </label>
+            </div>
+          </div>
+
+          <label>
+            <span>顯示順序</span>
+            <input name="sortOrder" type="number" min="1" [(ngModel)]="form.sortOrder" />
+          </label>
+        </div>
+
+        <div class="form-actions">
+          <button type="button" class="btn-ghost" (click)="cancelEdit()">取消</button>
+          <button type="submit" class="btn-primary" [disabled]="saving() || uploading()">
+            {{ saving() ? '儲存中...' : '儲存變更' }}
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+}

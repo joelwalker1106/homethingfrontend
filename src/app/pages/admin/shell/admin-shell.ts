@@ -4,6 +4,8 @@ import { toSignal } from '@angular/core/rxjs-interop';
 import { filter, map, startWith } from 'rxjs';
 import { AuthService } from '../../../services/auth.service';
 
+type Crumb = { label: string; link?: string };
+
 @Component({
   selector: 'app-admin-shell',
   imports: [RouterOutlet, RouterLink, RouterLinkActive],
@@ -18,13 +20,13 @@ export class AdminShell {
   protected readonly menuOpen = signal(false);
   protected readonly username = computed(() => this.auth.user()?.username || '管理員');
 
-  protected readonly breadcrumb = toSignal(
+  protected readonly crumbs = toSignal(
     this.router.events.pipe(
       filter((event): event is NavigationEnd => event instanceof NavigationEnd),
-      map((event) => this.breadcrumbFor(event.urlAfterRedirects)),
-      startWith(this.breadcrumbFor(this.router.url)),
+      map((event) => this.crumbsFor(event.urlAfterRedirects)),
+      startWith(this.crumbsFor(this.router.url)),
     ),
-    { initialValue: this.breadcrumbFor(this.router.url) },
+    { initialValue: this.crumbsFor(this.router.url) },
   );
 
   protected toggleContent(): void {
@@ -39,10 +41,50 @@ export class AdminShell {
     this.auth.logout().subscribe();
   }
 
-  private breadcrumbFor(url: string): string {
-    if (url.startsWith('/admin/products')) {
-      return '商品管理';
+  private crumbsFor(url: string): Crumb[] {
+    if (url.startsWith('/dashboard/banners')) {
+      return [
+        { label: 'Home', link: '/' },
+        { label: '網站內容' },
+        { label: '首頁 Banner' },
+      ];
     }
-    return '儀表板';
+    if (url.startsWith('/dashboard/home-categories')) {
+      return [
+        { label: 'Home', link: '/' },
+        { label: '網站內容' },
+        { label: '熱門分類' },
+      ];
+    }
+    if (url.startsWith('/dashboard/news')) {
+      return [
+        { label: 'Home', link: '/' },
+        { label: '網站內容' },
+        { label: '最新消息' },
+      ];
+    }
+    if (url.startsWith('/dashboard/products')) {
+      return [
+        { label: 'Home', link: '/' },
+        { label: '商品管理' },
+      ];
+    }
+    if (url.startsWith('/dashboard/menus')) {
+      return [
+        { label: 'Home', link: '/' },
+        { label: '網站設定' },
+        { label: '導覽選單' },
+      ];
+    }
+    if (url.startsWith('/dashboard/settings')) {
+      return [
+        { label: 'Home', link: '/' },
+        { label: '網站設定' },
+      ];
+    }
+    return [
+      { label: 'Home', link: '/' },
+      { label: '儀表板' },
+    ];
   }
 }

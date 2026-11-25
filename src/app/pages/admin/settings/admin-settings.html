@@ -1,0 +1,401 @@
+@if (busy()) {
+  <div class="page-busy" role="alertdialog" aria-live="assertive" aria-busy="true">
+    <div class="page-busy__card">
+      <span class="page-busy__spinner" aria-hidden="true"></span>
+      <p>{{ busyMessage() }}</p>
+    </div>
+  </div>
+}
+
+<section class="settings-page">
+  <header class="page-head">
+    <div class="page-head__title">
+      <span class="title-icon" aria-hidden="true">⚙</span>
+      <div>
+        <h1>網站設定</h1>
+        <p>管理網站基本資訊、聯絡方式、品牌識別與 SEO 相關設定。</p>
+      </div>
+    </div>
+  </header>
+
+  @if (error(); as message) {
+    <p class="feedback">{{ message }}</p>
+  }
+  @if (success(); as message) {
+    <p class="feedback feedback--ok">{{ message }}</p>
+  }
+
+  <section class="card">
+    <div class="tabs">
+      @for (tab of tabs; track tab.id) {
+        <button
+          type="button"
+          [class.is-active]="activeTab() === tab.id"
+          (click)="setTab(tab.id)"
+        >
+          {{ tab.label }}
+        </button>
+      }
+    </div>
+
+    @if (loading()) {
+      <div class="state">載入中...</div>
+    } @else {
+      <div class="tab-body">
+        @if (activeTab() === 'basic') {
+          <div class="basic-layout">
+            <div class="main-col">
+              <h2><span class="bar"></span>基本資訊</h2>
+              <div class="row-2">
+                <label>
+                  <span>網站名稱 <em>*</em></span>
+                  <input name="siteName" [(ngModel)]="form.siteName" (ngModelChange)="markDirty()" />
+                </label>
+                <label>
+                  <span>網站副標題</span>
+                  <input name="siteSubtitle" [(ngModel)]="form.siteSubtitle" (ngModelChange)="markDirty()" />
+                </label>
+              </div>
+              <label>
+                <span>網站描述</span>
+                <textarea
+                  name="siteDescription"
+                  rows="4"
+                  [(ngModel)]="form.siteDescription"
+                  (ngModelChange)="markDirty()"
+                ></textarea>
+              </label>
+
+              <h2><span class="bar"></span>網站 Logo</h2>
+              <div class="logo-grid">
+                <div class="upload-card">
+                  <strong>標準 Logo</strong>
+                  <div class="preview preview--logo">
+                    @if (form.logoLight) {
+                      <img [src]="form.logoLight" alt="標準 Logo" />
+                    } @else {
+                      <span>尚未上傳</span>
+                    }
+                  </div>
+                  <div class="upload-actions">
+                    <label class="btn-ghost btn-sm">
+                      <input type="file" accept="image/*" hidden (change)="onUpload($event, 'logoLight')" />
+                      更換圖片
+                    </label>
+                    <button type="button" class="btn-ghost btn-sm danger" (click)="clearImage('logoLight')">移除</button>
+                  </div>
+                  <p class="hint">建議尺寸：400 × 120 px（透明 PNG / SVG）</p>
+                </div>
+                <div class="upload-card">
+                  <strong>深色背景 Logo</strong>
+                  <div class="preview preview--logo preview--dark">
+                    @if (form.logoDark) {
+                      <img [src]="form.logoDark" alt="深色 Logo" />
+                    } @else {
+                      <span>尚未上傳</span>
+                    }
+                  </div>
+                  <div class="upload-actions">
+                    <label class="btn-ghost btn-sm">
+                      <input type="file" accept="image/*" hidden (change)="onUpload($event, 'logoDark')" />
+                      更換圖片
+                    </label>
+                    <button type="button" class="btn-ghost btn-sm danger" (click)="clearImage('logoDark')">移除</button>
+                  </div>
+                  <p class="hint">建議尺寸：400 × 120 px（透明 PNG / SVG）</p>
+                </div>
+              </div>
+
+              <h2><span class="bar"></span>品牌色彩</h2>
+              <div class="row-2">
+                <label>
+                  <span>網站主色</span>
+                  <div class="color-field">
+                    <input type="color" [(ngModel)]="form.primaryColor" (ngModelChange)="markDirty()" />
+                    <input name="primaryColor" [(ngModel)]="form.primaryColor" (ngModelChange)="markDirty()" />
+                  </div>
+                </label>
+                <label>
+                  <span>次要色</span>
+                  <div class="color-field">
+                    <input type="color" [(ngModel)]="form.secondaryColor" (ngModelChange)="markDirty()" />
+                    <input name="secondaryColor" [(ngModel)]="form.secondaryColor" (ngModelChange)="markDirty()" />
+                  </div>
+                </label>
+              </div>
+            </div>
+
+            <aside class="side-col">
+              <div class="side-block">
+                <h3>網站狀態</h3>
+                <label class="switch">
+                  <input type="checkbox" [(ngModel)]="form.online" (ngModelChange)="markDirty()" />
+                  <span class="slider"></span>
+                  <span class="switch-label">{{ form.online ? '正常上線' : '維護中' }}</span>
+                </label>
+                <p class="info-box">關閉後前台將顯示維護訊息，訪客無法瀏覽一般內容。</p>
+              </div>
+
+              <div class="side-block">
+                <h3>網站圖示 Favicon</h3>
+                <div class="preview preview--icon">
+                  @if (form.favicon) {
+                    <img [src]="form.favicon" alt="Favicon" />
+                  } @else {
+                    <span>尚未上傳</span>
+                  }
+                </div>
+                <div class="upload-actions">
+                  <label class="btn-ghost btn-sm">
+                    <input type="file" accept="image/*" hidden (change)="onUpload($event, 'favicon')" />
+                    上傳
+                  </label>
+                  <button type="button" class="btn-ghost btn-sm danger" (click)="clearImage('favicon')">移除</button>
+                </div>
+                <p class="hint">建議 512 × 512 px</p>
+              </div>
+
+              <div class="side-block">
+                <h3>語言與時區</h3>
+                <label>
+                  <span>預設語言</span>
+                  <select [(ngModel)]="form.defaultLanguage" (ngModelChange)="markDirty()">
+                    @for (lang of languages; track lang.value) {
+                      <option [value]="lang.value">{{ lang.label }}</option>
+                    }
+                  </select>
+                </label>
+                <label>
+                  <span>網站時區</span>
+                  <select [(ngModel)]="form.timezone" (ngModelChange)="markDirty()">
+                    @for (zone of timezones; track zone.value) {
+                      <option [value]="zone.value">{{ zone.label }}</option>
+                    }
+                  </select>
+                </label>
+              </div>
+            </aside>
+          </div>
+        }
+
+        @if (activeTab() === 'contact') {
+          <div class="fields">
+            <h2><span class="bar"></span>聯絡資訊</h2>
+            <div class="row-2">
+              <label>
+                <span>客服電話</span>
+                <input [(ngModel)]="form.contactPhone" (ngModelChange)="markDirty()" />
+              </label>
+              <label>
+                <span>客服 Email</span>
+                <input [(ngModel)]="form.contactEmail" (ngModelChange)="markDirty()" />
+              </label>
+            </div>
+            <label>
+              <span>公司地址</span>
+              <input [(ngModel)]="form.contactAddress" (ngModelChange)="markDirty()" />
+            </label>
+            <div class="row-2">
+              <label>
+                <span>營業時間</span>
+                <input [(ngModel)]="form.businessHours" (ngModelChange)="markDirty()" />
+              </label>
+              <label>
+                <span>LINE ID</span>
+                <input [(ngModel)]="form.lineId" (ngModelChange)="markDirty()" />
+              </label>
+            </div>
+          </div>
+        }
+
+        @if (activeTab() === 'social') {
+          <div class="list-panel">
+            <div class="list-head">
+              <h2><span class="bar"></span>社群連結</h2>
+              <button type="button" class="btn-primary btn-sm" (click)="startCreateSocial()">+ 新增連結</button>
+            </div>
+            @if (!form.socialLinks.length) {
+              <div class="state">尚未新增社群連結。</div>
+            } @else {
+              <div class="item-list">
+                @for (item of form.socialLinks; track item.id) {
+                  <div class="item-row">
+                    <div>
+                      <strong>{{ item.label }}</strong>
+                      <span>{{ item.platform }} · {{ item.url }}</span>
+                    </div>
+                    <div class="item-actions">
+                      <span class="pill" [class.is-on]="item.enabled">{{ item.enabled ? '顯示' : '隱藏' }}</span>
+                      <button type="button" class="icon-action" (click)="startEditSocial(item)">✎</button>
+                      <button type="button" class="icon-action danger" (click)="removeSocial(item)">🗑</button>
+                    </div>
+                  </div>
+                }
+              </div>
+            }
+          </div>
+        }
+
+        @if (activeTab() === 'seo') {
+          <div class="fields">
+            <h2><span class="bar"></span>SEO 設定</h2>
+            <label>
+              <span>SEO 標題</span>
+              <input [(ngModel)]="form.seoTitle" (ngModelChange)="markDirty()" />
+            </label>
+            <label>
+              <span>SEO 描述</span>
+              <textarea rows="4" [(ngModel)]="form.seoDescription" (ngModelChange)="markDirty()"></textarea>
+            </label>
+            <label>
+              <span>關鍵字（以逗號分隔）</span>
+              <input [(ngModel)]="form.seoKeywords" (ngModelChange)="markDirty()" />
+            </label>
+          </div>
+        }
+
+        @if (activeTab() === 'footer') {
+          <div class="list-panel">
+            <div class="list-head">
+              <h2><span class="bar"></span>頁尾設定</h2>
+              <button type="button" class="btn-primary btn-sm" (click)="startCreateColumn()">+ 新增欄位</button>
+            </div>
+            <label>
+              <span>版權文字</span>
+              <input [(ngModel)]="form.footerCopyright" (ngModelChange)="markDirty()" />
+            </label>
+            @for (column of form.footerColumns; track column.id) {
+              <article class="footer-card">
+                <div class="list-head">
+                  <h3>{{ column.title }}</h3>
+                  <div class="item-actions">
+                    <button type="button" class="btn-ghost btn-sm" (click)="startCreateLink(column.id)">+ 新增連結</button>
+                    <button type="button" class="icon-action" (click)="startEditColumn(column)">✎</button>
+                    <button type="button" class="icon-action danger" (click)="removeColumn(column)">🗑</button>
+                  </div>
+                </div>
+                @for (link of column.links; track link.id) {
+                  <div class="item-row compact">
+                    <div>
+                      <strong>{{ link.label }}</strong>
+                      <span>{{ link.url }}</span>
+                    </div>
+                    <div class="item-actions">
+                      <button type="button" class="icon-action" (click)="startEditLink(column.id, link)">✎</button>
+                      <button type="button" class="icon-action danger" (click)="removeLink(column.id, link)">🗑</button>
+                    </div>
+                  </div>
+                }
+              </article>
+            }
+          </div>
+        }
+
+        @if (activeTab() === 'other') {
+          <div class="fields">
+            <h2><span class="bar"></span>其他設定</h2>
+            <label>
+              <span>Google Analytics ID</span>
+              <input [(ngModel)]="form.googleAnalyticsId" (ngModelChange)="markDirty()" placeholder="G-XXXXXXXX" />
+            </label>
+            <label>
+              <span>維護模式訊息</span>
+              <textarea rows="3" [(ngModel)]="form.maintenanceMessage" (ngModelChange)="markDirty()"></textarea>
+            </label>
+          </div>
+        }
+      </div>
+
+      <div class="form-actions">
+        <button type="button" class="btn-ghost" (click)="cancel()">取消</button>
+        <button type="button" class="btn-primary" [disabled]="busy() || !dirty()" (click)="save()">
+          儲存設定
+        </button>
+      </div>
+    }
+  </section>
+</section>
+
+@if (socialDialogOpen()) {
+  <div class="dialog-backdrop" (click)="closeSocialDialog()" role="presentation">
+    <div class="dialog" role="dialog" aria-modal="true" (click)="$event.stopPropagation()">
+      <header class="dialog__head">
+        <h2><span class="bar"></span>{{ socialDialogTitle() }}</h2>
+        <button type="button" class="dialog__close" (click)="closeSocialDialog()">×</button>
+      </header>
+      <form class="dialog__body" (ngSubmit)="saveSocial()">
+        <label>
+          <span>平台</span>
+          <select [(ngModel)]="socialForm.platform" name="platform">
+            @for (platform of platforms; track platform.value) {
+              <option [value]="platform.value">{{ platform.label }}</option>
+            }
+          </select>
+        </label>
+        <label>
+          <span>顯示名稱 <em>*</em></span>
+          <input [(ngModel)]="socialForm.label" name="socialLabel" required />
+        </label>
+        <label>
+          <span>連結網址 <em>*</em></span>
+          <input [(ngModel)]="socialForm.url" name="socialUrl" required placeholder="https://" />
+        </label>
+        <label class="switch">
+          <input type="checkbox" [(ngModel)]="socialForm.enabled" name="socialEnabled" />
+          <span class="slider"></span>
+          <span class="switch-label">{{ socialForm.enabled ? '顯示' : '隱藏' }}</span>
+        </label>
+        <div class="form-actions">
+          <button type="button" class="btn-ghost" (click)="closeSocialDialog()">取消</button>
+          <button type="submit" class="btn-primary">儲存變更</button>
+        </div>
+      </form>
+    </div>
+  </div>
+}
+
+@if (footerColumnDialogOpen()) {
+  <div class="dialog-backdrop" (click)="closeColumnDialog()" role="presentation">
+    <div class="dialog dialog--sm" role="dialog" aria-modal="true" (click)="$event.stopPropagation()">
+      <header class="dialog__head">
+        <h2><span class="bar"></span>{{ columnDialogTitle() }}</h2>
+        <button type="button" class="dialog__close" (click)="closeColumnDialog()">×</button>
+      </header>
+      <form class="dialog__body" (ngSubmit)="saveColumn()">
+        <label>
+          <span>欄位標題 <em>*</em></span>
+          <input [(ngModel)]="columnForm.title" name="columnTitle" required />
+        </label>
+        <div class="form-actions">
+          <button type="button" class="btn-ghost" (click)="closeColumnDialog()">取消</button>
+          <button type="submit" class="btn-primary">儲存變更</button>
+        </div>
+      </form>
+    </div>
+  </div>
+}
+
+@if (footerLinkDialogOpen()) {
+  <div class="dialog-backdrop" (click)="closeLinkDialog()" role="presentation">
+    <div class="dialog dialog--sm" role="dialog" aria-modal="true" (click)="$event.stopPropagation()">
+      <header class="dialog__head">
+        <h2><span class="bar"></span>{{ linkDialogTitle() }}</h2>
+        <button type="button" class="dialog__close" (click)="closeLinkDialog()">×</button>
+      </header>
+      <form class="dialog__body" (ngSubmit)="saveLink()">
+        <label>
+          <span>連結名稱 <em>*</em></span>
+          <input [(ngModel)]="linkForm.label" name="linkLabel" required />
+        </label>
+        <label>
+          <span>連結網址 <em>*</em></span>
+          <input [(ngModel)]="linkForm.url" name="linkUrl" required placeholder="/path 或 https://" />
+        </label>
+        <div class="form-actions">
+          <button type="button" class="btn-ghost" (click)="closeLinkDialog()">取消</button>
+          <button type="submit" class="btn-primary">儲存變更</button>
+        </div>
+      </form>
+    </div>
+  </div>
+}

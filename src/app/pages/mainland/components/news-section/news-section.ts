@@ -1,5 +1,6 @@
-import { Component } from '@angular/core';
-import { NEWS } from '../../data';
+import { Component, inject, OnInit, signal } from '@angular/core';
+import { CatalogService } from '../../../../services/catalog.service';
+import { NewsItem } from '../../models';
 import { NewsCard } from '../news-card/news-card';
 
 @Component({
@@ -8,6 +9,11 @@ import { NewsCard } from '../news-card/news-card';
   templateUrl: './news-section.html',
   styleUrl: './news-section.scss',
 })
-export class NewsSection {
-  protected readonly news = NEWS;
+export class NewsSection implements OnInit {
+  private readonly catalog = inject(CatalogService);
+  protected readonly news = signal<NewsItem[]>([]);
+
+  ngOnInit(): void {
+    this.catalog.getNews().subscribe((items) => this.news.set(items));
+  }
 }

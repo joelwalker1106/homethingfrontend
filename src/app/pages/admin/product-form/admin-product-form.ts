@@ -139,7 +139,7 @@ export class AdminProductForm implements OnInit {
         this.saving.set(false);
         this.success.set('已儲存');
         if (this.isNew()) {
-          void this.router.navigate(['/admin/products', product.id]);
+          void this.router.navigate(['/dashboard/products', product.id]);
           this.isNew.set(false);
         }
         this.form = this.fromProduct(product);

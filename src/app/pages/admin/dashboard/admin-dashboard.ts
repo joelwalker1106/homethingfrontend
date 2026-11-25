@@ -21,6 +21,7 @@ export class AdminDashboard implements OnInit {
 
   protected readonly productCount = signal(0);
   protected readonly categoryCount = signal(0);
+  protected readonly newsCount = signal(0);
   protected readonly greeting = this.buildGreeting();
 
   protected readonly stats = [
@@ -43,27 +44,30 @@ export class AdminDashboard implements OnInit {
       typeLabel: 'Banner',
       content: '更新首頁 Banner：為家人的健康，找到合適的照護用品',
       updatedAt: '2026/11/10 10:24',
-      link: '/admin',
+      link: '/dashboard/banners',
     },
     {
       type: 'product',
       typeLabel: '商品',
       content: '新增商品：BP BASIC 上臂式電子血壓計',
       updatedAt: '2026/11/09 16:38',
-      link: '/admin/products/bp-basic',
+      link: '/dashboard/products',
     },
     {
       type: 'news',
       typeLabel: '最新消息',
       content: '發佈文章：居家健康照護小知識',
       updatedAt: '2026/11/09 14:20',
-      link: '/admin',
+      link: '/dashboard/news',
     },
   ];
 
   ngOnInit(): void {
     this.catalog.getProducts().subscribe((products) => this.productCount.set(products.length));
-    this.catalog.getCategories().subscribe((categories) => this.categoryCount.set(categories.length));
+    this.catalog
+      .getHomeCategories()
+      .subscribe((categories) => this.categoryCount.set(categories.length));
+    this.catalog.getNews().subscribe((items) => this.newsCount.set(items.length));
   }
 
   protected statValue(key: string): number {
@@ -76,7 +80,7 @@ export class AdminDashboard implements OnInit {
     if (key === 'banners') {
       return 3;
     }
-    return 4;
+    return this.newsCount() || 4;
   }
 
   private buildGreeting(): string {

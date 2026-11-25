@@ -29,16 +29,24 @@
     </a>
 
     <nav class="nav" [class.is-open]="menuOpen()">
-      @for (link of links; track link.label) {
-        @if (link.href === '/') {
+      @for (link of links(); track link.label) {
+        @if (isInternal(link.href) && !link.href.includes('#')) {
           <a
-            routerLink="/"
+            [routerLink]="link.href"
             routerLinkActive="is-active"
-            [routerLinkActiveOptions]="{ exact: true }"
+            [routerLinkActiveOptions]="{ exact: link.href === '/' }"
+            [attr.target]="link.openInNew ? '_blank' : null"
+            [attr.rel]="link.openInNew ? 'noopener' : null"
             (click)="closeMenu()"
           >
             {{ link.label }}
           </a>
+        } @else if (link.href.startsWith('http') || link.openInNew) {
+          <a [href]="link.href" target="_blank" rel="noopener" (click)="closeMenu()">
+            {{ link.label }}
+          </a>
+        } @else if (link.href.includes('#')) {
+          <a [href]="link.href" (click)="closeMenu()">{{ link.label }}</a>
         } @else {
           <a href="#" (click)="prevent($event)">{{ link.label }}</a>
         }
@@ -49,7 +57,7 @@
       @if (isAdmin()) {
         <a
           class="admin-entry"
-          routerLink="/admin"
+          routerLink="/dashboard"
           (click)="closeMenu()"
         >
           管理後台

@@ -1,0 +1,254 @@
+@if (busy()) {
+  <div class="page-busy" role="alertdialog" aria-live="assertive" aria-busy="true">
+    <div class="page-busy__card">
+      <span class="page-busy__spinner" aria-hidden="true"></span>
+      <p>{{ busyMessage() }}</p>
+    </div>
+  </div>
+}
+
+<section class="menus-page">
+  <header class="page-head">
+    <div class="page-head__title">
+      <span class="title-icon" aria-hidden="true">☰</span>
+      <div>
+        <h1>導覽選單管理</h1>
+        <p>管理網站主選單、頁尾連結與層級結構，調整顯示順序與連結目標。</p>
+      </div>
+    </div>
+  </header>
+
+  @if (error(); as message) {
+    <p class="feedback">{{ message }}</p>
+  }
+
+  <div class="layout">
+    <aside class="card side-card">
+      <h2>選單管理</h2>
+      @if (loading()) {
+        <div class="state">載入中...</div>
+      } @else {
+        <div class="menu-list">
+          @for (menu of menus(); track menu.id) {
+            <button
+              type="button"
+              class="menu-list__item"
+              [class.is-active]="selectedMenuId() === menu.id"
+              (click)="selectMenu(menu)"
+            >
+              <div>
+                <strong>{{ menu.name }}</strong>
+                <span>{{ locationLabel(menu.location) }}</span>
+              </div>
+              <div class="menu-list__meta">
+                @if (menu.enabled) {
+                  <em class="badge">使用中</em>
+                }
+                <span class="mini-actions">
+                  <button type="button" title="編輯選單" (click)="startEditMenu(menu, $event)">✎</button>
+                  <button type="button" title="刪除選單" (click)="removeMenu(menu, $event)">🗑</button>
+                </span>
+              </div>
+            </button>
+          }
+        </div>
+      }
+      <button type="button" class="btn-outline" (click)="startCreateMenu()">+ 新增選單</button>
+    </aside>
+
+    <section class="card tree-card">
+      <div class="tree-head">
+        <h2><span class="bar"></span>{{ editorTitle() }}</h2>
+        <button type="button" class="btn-ghost btn-sm" (click)="previewMenu()">預覽選單</button>
+      </div>
+
+      @if (!selectedMenu()) {
+        <div class="state">請先從左側選擇一個選單。</div>
+      } @else {
+        <div class="tree-list">
+          @for (item of flatItems(); track item.id) {
+            <div class="tree-row" [style.--depth]="item.depth">
+              <div class="tree-row__main">
+                <span class="drag" aria-hidden="true">⋮⋮</span>
+                @if (item.children?.length) {
+                  <button type="button" class="expand" (click)="toggleExpand(item.id)">
+                    {{ isExpanded(item.id) ? '▾' : '▸' }}
+                  </button>
+                } @else {
+                  <span class="expand-spacer"></span>
+                }
+                <span class="item-icon" aria-hidden="true">{{ item.icon ? '◆' : '○' }}</span>
+                <div class="item-text">
+                  <strong>{{ item.label }}</strong>
+                  <span>{{ hrefOf(item) }}</span>
+                </div>
+              </div>
+              <div class="tree-row__actions">
+                <button type="button" class="icon-action" title="上移" (click)="moveItem(item, -1)">↑</button>
+                <button type="button" class="icon-action" title="下移" (click)="moveItem(item, 1)">↓</button>
+                <button type="button" class="icon-action" title="成為子層" (click)="indentItem(item)">→</button>
+                <button type="button" class="icon-action" title="提升一層" (click)="outdentItem(item)">←</button>
+                <button type="button" class="icon-action" title="編輯" (click)="startEditItem(item)">
+                  <svg viewBox="0 0 24 24" fill="none"><path d="M4 20h4l10-10-4-4L4 16v4Z" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/><path d="m12 6 4 4" stroke="currentColor" stroke-width="1.7"/></svg>
+                </button>
+                <button type="button" class="icon-action danger" title="刪除" (click)="removeItem(item)">
+                  <svg viewBox="0 0 24 24" fill="none"><path d="M5 8h14M10 11v6M14 11v6M8 8l1-3h6l1 3M7 8l1 12h8l1-12" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                </button>
+              </div>
+            </div>
+          }
+        </div>
+
+        <button type="button" class="btn-dashed" (click)="startCreateItem(null)">+ 新增選單項目</button>
+
+        <div class="tree-foot">
+          <p class="hint">可用 ↑↓ 調整順序，→ 設為子選單，← 提升層級。</p>
+          <button type="button" class="btn-primary" [disabled]="busy() || !dirty()" (click)="saveTree()">
+            儲存選單
+          </button>
+        </div>
+      }
+    </section>
+  </div>
+</section>
+
+@if (menuDialogOpen()) {
+  <div class="dialog-backdrop" (click)="closeMenuDialog()" role="presentation">
+    <div class="dialog dialog--sm" role="dialog" aria-modal="true" (click)="$event.stopPropagation()">
+      <header class="dialog__head">
+        <h2><span class="bar"></span>{{ menuDialogTitle() }}</h2>
+        <button type="button" class="dialog__close" (click)="closeMenuDialog()">×</button>
+      </header>
+      <form class="dialog__body" (ngSubmit)="saveMenuMeta()">
+        <label>
+          <span>選單名稱 <em>*</em></span>
+          <input name="menuName" [(ngModel)]="menuForm.name" required />
+        </label>
+        <label>
+          <span>選單位置</span>
+          <select name="menuLocation" [(ngModel)]="menuForm.location">
+            <option value="header">網站上方</option>
+            <option value="footer">頁尾</option>
+            <option value="other">其他</option>
+          </select>
+        </label>
+        <label>
+          <span>顯示排序</span>
+          <input name="menuSort" type="number" [(ngModel)]="menuForm.sortOrder" />
+        </label>
+        <label class="switch">
+          <input type="checkbox" name="menuEnabled" [(ngModel)]="menuForm.enabled" />
+          <span class="slider"></span>
+          <span class="switch-label">{{ menuForm.enabled ? '使用中' : '停用' }}</span>
+        </label>
+        <div class="form-actions">
+          <button type="button" class="btn-ghost" (click)="closeMenuDialog()">取消</button>
+          <button type="submit" class="btn-primary">儲存變更</button>
+        </div>
+      </form>
+    </div>
+  </div>
+}
+
+@if (itemDialogOpen()) {
+  <div class="dialog-backdrop" (click)="closeItemDialog()" role="presentation">
+    <div class="dialog" role="dialog" aria-modal="true" (click)="$event.stopPropagation()">
+      <header class="dialog__head">
+        <h2><span class="bar"></span>{{ itemDialogTitle() }}</h2>
+        <button type="button" class="dialog__close" (click)="closeItemDialog()">×</button>
+      </header>
+      <form class="dialog__body" (ngSubmit)="saveItem()">
+        <label>
+          <span>選單名稱 <em>*</em></span>
+          <input name="itemLabel" [(ngModel)]="itemForm.label" required />
+        </label>
+
+        <div class="field-block">
+          <span class="field-label">連結類型</span>
+          <div class="radio-row">
+            <label class="radio">
+              <input
+                type="radio"
+                name="linkType"
+                [checked]="itemForm.linkType === 'page'"
+                (change)="onLinkTypeChange('page')"
+              />
+              連結到頁面
+            </label>
+            <label class="radio">
+              <input
+                type="radio"
+                name="linkType"
+                [checked]="itemForm.linkType === 'category'"
+                (change)="onLinkTypeChange('category')"
+              />
+              連結到分類
+            </label>
+            <label class="radio">
+              <input
+                type="radio"
+                name="linkType"
+                [checked]="itemForm.linkType === 'custom'"
+                (change)="onLinkTypeChange('custom')"
+              />
+              自訂連結
+            </label>
+          </div>
+        </div>
+
+        @if (itemForm.linkType === 'page') {
+          <label>
+            <span>連結頁面 <em>*</em></span>
+            <select name="pageValue" [(ngModel)]="itemForm.linkValue">
+              @for (option of pageOptions; track option.value) {
+                <option [value]="option.value">{{ option.label }}</option>
+              }
+            </select>
+          </label>
+        } @else if (itemForm.linkType === 'category') {
+          <label>
+            <span>連結分類 <em>*</em></span>
+            <select name="categoryValue" [(ngModel)]="itemForm.linkValue">
+              @for (category of categories(); track category.id) {
+                <option [value]="category.id">{{ category.name }}</option>
+              }
+            </select>
+          </label>
+        } @else {
+          <label>
+            <span>自訂連結 <em>*</em></span>
+            <input name="customValue" [(ngModel)]="itemForm.linkValue" placeholder="/path 或 https://..." />
+          </label>
+        }
+
+        <label>
+          <span>顯示圖示</span>
+          <select name="itemIcon" [(ngModel)]="itemForm.icon">
+            @for (icon of iconOptions; track icon.id) {
+              <option [value]="icon.id">{{ icon.label }}</option>
+            }
+          </select>
+        </label>
+
+        <label class="checkbox">
+          <input type="checkbox" name="openInNew" [(ngModel)]="itemForm.openInNew" />
+          <span>於新視窗開啟連結</span>
+        </label>
+
+        <div>
+          <span class="field-label">顯示狀態</span>
+          <label class="switch">
+            <input type="checkbox" name="itemEnabled" [(ngModel)]="itemForm.enabled" />
+            <span class="slider"></span>
+            <span class="switch-label">{{ itemForm.enabled ? '顯示於選單' : '隱藏' }}</span>
+          </label>
+        </div>
+
+        <div class="form-actions">
+          <button type="button" class="btn-ghost" (click)="closeItemDialog()">取消</button>
+          <button type="submit" class="btn-primary">儲存變更</button>
+        </div>
+      </form>
+    </div>
+  </div>
+}

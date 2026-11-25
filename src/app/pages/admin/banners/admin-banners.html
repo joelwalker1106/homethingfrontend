@@ -1,0 +1,178 @@
+<section class="banners-page">
+  <header class="page-head">
+    <div class="page-head__title">
+      <span class="title-icon" aria-hidden="true">
+        <svg viewBox="0 0 24 24" fill="none">
+          <rect x="3.5" y="5" width="17" height="14" rx="2" stroke="currentColor" stroke-width="1.7"/>
+          <circle cx="9" cy="10.5" r="1.8" stroke="currentColor" stroke-width="1.7"/>
+          <path d="m8 16 3.2-3.5L14 15l2-2.2L20 16" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/>
+        </svg>
+      </span>
+      <div>
+        <h1>首頁 Banner 管理</h1>
+        <p>管理網站首頁的輪播大圖，設定顯示內容、連結與排序。</p>
+      </div>
+    </div>
+  </header>
+
+  <div class="toolbar">
+    <div class="tabs">
+      <button type="button" class="tab" [class.is-active]="mode() === 'list'" (click)="showList()">
+        Banner 列表 ({{ bannerCount() }})
+      </button>
+      <button type="button" class="tab" [class.is-active]="mode() === 'edit'" (click)="editingId() ? mode.set('edit') : startCreate()">
+        新增 / 編輯
+      </button>
+    </div>
+    <button type="button" class="btn-primary" (click)="startCreate()">+ 新增 Banner</button>
+  </div>
+
+  @if (error(); as message) {
+    <p class="feedback">{{ message }}</p>
+  }
+
+  @if (mode() === 'list') {
+    <div class="card">
+      @if (loading()) {
+        <div class="state">載入中...</div>
+      } @else if (!banners().length) {
+        <div class="state">尚無 Banner，請點「新增 Banner」建立第一筆。</div>
+      } @else {
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th class="check">
+                  <input
+                    type="checkbox"
+                    [checked]="allSelected()"
+                    (change)="toggleSelectAll(($any($event.target)).checked)"
+                  />
+                </th>
+                <th>排序</th>
+                <th>Banner 預覽</th>
+                <th>標題 / 副標題</th>
+                <th>狀態</th>
+                <th>更新時間</th>
+                <th>操作</th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (banner of banners(); track banner.id) {
+                <tr>
+                  <td class="check">
+                    <input
+                      type="checkbox"
+                      [checked]="isSelected(banner.id)"
+                      (change)="toggleSelect(banner.id, ($any($event.target)).checked)"
+                    />
+                  </td>
+                  <td class="sort">
+                    <span class="drag" aria-hidden="true">⋮⋮</span>
+                    <strong>{{ banner.sortOrder }}</strong>
+                  </td>
+                  <td>
+                    <img class="thumb" [src]="banner.image" [alt]="banner.title" />
+                  </td>
+                  <td>
+                    <strong class="title">{{ banner.title }}</strong>
+                    <span class="subtitle">{{ banner.subtitle || '—' }}</span>
+                  </td>
+                  <td>
+                    <label class="switch">
+                      <input
+                        type="checkbox"
+                        [checked]="banner.enabled"
+                        (change)="toggleEnabled(banner, ($any($event.target)).checked)"
+                      />
+                      <span class="slider"></span>
+                      <span class="switch-label">{{ banner.enabled ? '啟用' : '停用' }}</span>
+                    </label>
+                  </td>
+                  <td class="muted">{{ banner.updatedAt || '—' }}</td>
+                  <td class="actions">
+                    <button type="button" class="icon-action" title="編輯" (click)="startEdit(banner)">
+                      <svg viewBox="0 0 24 24" fill="none"><path d="M4 20h4l10-10-4-4L4 16v4Z" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/><path d="m12 6 4 4" stroke="currentColor" stroke-width="1.7"/></svg>
+                    </button>
+                    <button type="button" class="icon-action" title="複製" (click)="duplicate(banner)">
+                      <svg viewBox="0 0 24 24" fill="none"><rect x="8" y="8" width="11" height="11" rx="2" stroke="currentColor" stroke-width="1.7"/><path d="M5 15V6a2 2 0 0 1 2-2h9" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg>
+                    </button>
+                    <button type="button" class="icon-action danger" title="刪除" (click)="remove(banner)">
+                      <svg viewBox="0 0 24 24" fill="none"><path d="M5 8h14M10 11v6M14 11v6M8 8l1-3h6l1 3M7 8l1 12h8l1-12" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                    </button>
+                  </td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+      }
+    </div>
+  } @else {
+    <div class="card editor">
+      <h2><span class="bar"></span>{{ editingId() ? '編輯 Banner' : '新增 Banner' }}</h2>
+      <form class="editor-grid" (ngSubmit)="save()">
+        <div class="image-field">
+          <label>Banner 圖片 <em>*</em></label>
+          <div class="image-box">
+            @if (form.image) {
+              <img [src]="form.image" [alt]="form.title || 'Banner 預覽'" />
+            } @else {
+              <div class="image-empty">尚未選擇圖片</div>
+            }
+            <label class="image-edit" [class.is-busy]="uploading()">
+              <input type="file" accept="image/jpeg,image/png,image/webp,image/gif" hidden (change)="onFileSelected($event)" />
+              <svg viewBox="0 0 24 24" fill="none"><path d="M4 20h4l10-10-4-4L4 16v4Z" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/><path d="m12 6 4 4" stroke="currentColor" stroke-width="1.7"/></svg>
+            </label>
+          </div>
+          <p class="hint">建議尺寸：1920 × 720 px（比例 16:6）支援 JPG、PNG、WebP，檔案大小建議 2MB 以內</p>
+        </div>
+
+        <div class="fields">
+          <label>
+            <span>標題 <em>*</em></span>
+            <input name="title" [(ngModel)]="form.title" required />
+          </label>
+          <label>
+            <span>副標題</span>
+            <input name="subtitle" [(ngModel)]="form.subtitle" />
+          </label>
+          <div class="row-2">
+            <label>
+              <span>按鈕文字</span>
+              <input name="buttonText" [(ngModel)]="form.buttonText" />
+            </label>
+            <label>
+              <span>按鈕連結</span>
+              <div class="link-input">
+                <span aria-hidden="true">🔗</span>
+                <input name="buttonLink" [(ngModel)]="form.buttonLink" />
+              </div>
+            </label>
+          </div>
+          <div class="row-2 settings">
+            <div>
+              <span class="field-label">顯示設定</span>
+              <label class="switch">
+                <input type="checkbox" name="enabled" [(ngModel)]="form.enabled" />
+                <span class="slider"></span>
+                <span class="switch-label">啟用顯示</span>
+              </label>
+            </div>
+            <label>
+              <span>排序</span>
+              <input name="sortOrder" type="number" min="1" [(ngModel)]="form.sortOrder" />
+            </label>
+          </div>
+        </div>
+
+        <div class="form-actions">
+          <button type="button" class="btn-ghost" (click)="showList()">取消</button>
+          <button type="submit" class="btn-primary" [disabled]="saving() || uploading()">
+            {{ saving() ? '儲存中...' : '儲存變更' }}
+          </button>
+        </div>
+      </form>
+    </div>
+  }
+</section>

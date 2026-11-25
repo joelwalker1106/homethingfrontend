@@ -132,6 +132,11 @@
   padding-left: 22px;
 }
 
+.subnav a.is-active {
+  background: var(--admin-orange);
+  color: #fff;
+}
+
 .subnav a::before {
   content: '';
   position: absolute;
@@ -183,10 +188,23 @@
 .crumb {
   color: var(--admin-muted);
   font-size: 13px;
+  flex-wrap: wrap;
 }
 
-.crumb a {
+.crumb a,
+.crumb span {
   color: var(--admin-muted);
+}
+
+.crumb .is-current {
+  color: var(--admin-ink);
+  font-weight: 600;
+}
+
+.profile-name {
+  color: var(--admin-ink);
+  font-size: 13px;
+  font-weight: 700;
 }
 
 .menu-toggle {

@@ -1,7 +1,7 @@
 <section class="admin-page">
   <header class="admin-header">
     <div>
-      <a routerLink="/admin/products" class="back">← 回到商品列表</a>
+      <a routerLink="/dashboard/products" class="back">← 回到商品列表</a>
       <h1>{{ isNew() ? '新增商品' : '編輯商品' }}</h1>
     </div>
   </header>
@@ -203,7 +203,7 @@
         <button type="submit" class="btn btn--primary" [disabled]="saving()">
           {{ saving() ? '儲存中...' : '儲存商品' }}
         </button>
-        <a routerLink="/admin/products" class="btn btn--ghost">取消</a>
+        <a routerLink="/dashboard/products" class="btn btn--ghost">取消</a>
       </div>
     </form>
   }

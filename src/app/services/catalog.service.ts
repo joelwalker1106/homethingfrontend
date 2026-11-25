@@ -1,8 +1,20 @@
 import { HttpClient } from '@angular/common/http';
 import { inject, Injectable } from '@angular/core';
-import { catchError, of } from 'rxjs';
-import { PROMOS } from '../pages/mainland/data';
-import { CategoryItem, Product, PromoBanner } from '../pages/mainland/models';
+import { catchError, map, of } from 'rxjs';
+import { NEWS, PROMOS } from '../pages/mainland/data';
+import { NAV_LINKS } from '../components/menu/nav-links';
+import {
+  CategoryItem,
+  HomeBanner,
+  HomeCategory,
+  NavLink,
+  NavMenu,
+  NavMenuItem,
+  NewsArticle,
+  NewsItem,
+  Product,
+  PromoBanner,
+} from '../pages/mainland/models';
 
 @Injectable({ providedIn: 'root' })
 export class CatalogService {
@@ -38,5 +50,67 @@ export class CatalogService {
 
   getPromos() {
     return this.http.get<PromoBanner[]>('/api/promos').pipe(catchError(() => of(PROMOS)));
+  }
+
+  getHomeBanners() {
+    return this.http
+      .get<HomeBanner[]>('/api/banners')
+      .pipe(catchError(() => of([] as HomeBanner[])));
+  }
+
+  getHomeCategories() {
+    return this.http
+      .get<HomeCategory[]>('/api/home-categories')
+      .pipe(catchError(() => of([] as HomeCategory[])));
+  }
+
+  getNews() {
+    return this.http.get<NewsArticle[]>('/api/news').pipe(
+      map((articles) =>
+        articles.map(
+          (article): NewsItem => ({
+            id: article.id,
+            date: article.publishedAt.replace(/\//g, '.').slice(0, 10),
+            title: article.title,
+            excerpt: article.excerpt || article.title,
+            image: article.image,
+          }),
+        ),
+      ),
+      catchError(() => of(NEWS)),
+    );
+  }
+
+  getHeaderNavLinks() {
+    return this.http.get<NavMenu[]>('/api/menus', { params: { location: 'header' } }).pipe(
+      map((menus) => {
+        const menu = menus.find((item) => item.enabled) || menus[0];
+        if (!menu?.items?.length) {
+          return NAV_LINKS;
+        }
+        return this.mapMenuItemsToLinks(menu.items);
+      }),
+      catchError(() => of(NAV_LINKS)),
+    );
+  }
+
+  private mapMenuItemsToLinks(items: NavMenuItem[]): NavLink[] {
+    return items
+      .filter((item) => item.enabled)
+      .map((item) => ({
+        label: item.label,
+        href: this.hrefOf(item),
+        openInNew: item.openInNew,
+        children: item.children?.length
+          ? this.mapMenuItemsToLinks(item.children)
+          : undefined,
+      }));
+  }
+
+  private hrefOf(item: NavMenuItem): string {
+    if (item.linkType === 'category') {
+      return `/products/${item.linkValue}`;
+    }
+    return item.linkValue || '#';
   }
 }

@@ -1,60 +1,451 @@
-<section class="admin-products">
-  <header class="page-head">
-    <div>
-      <h1>商品管理</h1>
-      <p>管理商品上架、詳情內容與前台顯示資料</p>
+@if (busy()) {
+  <div class="page-busy" role="alertdialog" aria-live="assertive" aria-busy="true">
+    <div class="page-busy__card">
+      <span class="page-busy__spinner" aria-hidden="true"></span>
+      <p>{{ busyMessage() }}</p>
     </div>
-    <a routerLink="/admin/products/new" class="btn-primary">新增商品</a>
+  </div>
+}
+
+<section class="products-page">
+  <header class="page-head">
+    <div class="page-head__title">
+      <span class="title-icon" aria-hidden="true">📦</span>
+      <div>
+        <h1>商品管理</h1>
+        <p>建立、編輯與管理網站商品資訊、價格、圖片與庫存狀態。</p>
+      </div>
+    </div>
   </header>
 
-  @if (loading()) {
-    <div class="state">載入中...</div>
-  } @else if (error(); as message) {
-    <div class="state state--error">{{ message }}</div>
-  } @else if (!products().length) {
-    <div class="state">目前資料庫沒有商品，點「新增商品」開始上架。</div>
-  } @else {
-    <div class="table-wrap">
-      <table>
-        <thead>
-          <tr>
-            <th>商品</th>
-            <th>分類</th>
-            <th>型號</th>
-            <th></th>
-          </tr>
-        </thead>
-        <tbody>
-          @for (product of products(); track product.id) {
-            <tr>
-              <td>
-                <div class="product-cell">
-                  <img [src]="product.image" [alt]="product.name" />
-                  <div>
-                    <strong>{{ product.name }}</strong>
-                    <span>{{ product.id }}</span>
-                  </div>
-                </div>
-              </td>
-              <td>{{ product.categoryName || product.category || '-' }}</td>
-              <td>{{ product.modelNumber || '-' }}</td>
-              <td class="end">
-                <a [routerLink]="['/admin/products', product.id]">編輯</a>
-                @if (product.category) {
-                  <a
-                    class="preview"
-                    [routerLink]="['/products', product.category, product.id]"
-                    target="_blank"
-                    rel="noopener"
-                  >
-                    預覽
-                  </a>
-                }
-              </td>
-            </tr>
-          }
-        </tbody>
-      </table>
-    </div>
+  @if (error(); as message) {
+    <p class="feedback">{{ message }}</p>
   }
+
+  <section class="card list-card">
+    <div class="list-toolbar">
+      <div class="toolbar-left">
+        <button
+          type="button"
+          class="list-tab"
+          [class.is-active]="listView() === 'list'"
+          (click)="setListView('list')"
+        >
+          商品列表 ({{ itemCount() }})
+        </button>
+        <button
+          type="button"
+          class="list-tab list-tab--ghost"
+          [class.is-active]="listView() === 'category'"
+          (click)="setListView('category')"
+        >
+          分類檢視
+        </button>
+      </div>
+      <button type="button" class="btn-primary" (click)="startCreate()">+ 新增商品</button>
+    </div>
+
+    <div class="filters">
+      <label class="search">
+        <span aria-hidden="true">⌕</span>
+        <input
+          type="search"
+          placeholder="搜尋商品名稱、型號..."
+          [ngModel]="keyword()"
+          (ngModelChange)="setKeyword($event)"
+        />
+      </label>
+      <select
+        class="filter"
+        [ngModel]="categoryFilter()"
+        (ngModelChange)="setCategoryFilter($event)"
+      >
+        <option value="all">全部分類</option>
+        @for (category of categories(); track category.id) {
+          <option [value]="category.id">{{ category.name }}</option>
+        }
+      </select>
+      <select
+        class="filter"
+        [ngModel]="statusFilter()"
+        (ngModelChange)="setStatusFilter($event)"
+      >
+        <option value="all">全部狀態</option>
+        <option value="online">上架</option>
+        <option value="offline">下架</option>
+      </select>
+    </div>
+
+    @if (loading()) {
+      <div class="state">載入中...</div>
+    } @else if (!filteredProducts().length) {
+      <div class="state">尚無符合條件的商品。</div>
+    } @else if (listView() === 'category') {
+      <div class="category-view">
+        @for (category of categories(); track category.id) {
+          @if (productsByCategory(category.id); as items) {
+            @if (items.length) {
+              <article class="category-group">
+                <h3>{{ category.name }} <span>{{ items.length }}</span></h3>
+                <div class="category-grid">
+                  @for (product of items; track product.id) {
+                    <button type="button" class="category-item" (click)="startEdit(product)">
+                      <img [src]="product.image" [alt]="product.name" />
+                      <strong>{{ product.name }}</strong>
+                      <span>{{ formatPrice(product.price) }}</span>
+                    </button>
+                  }
+                </div>
+              </article>
+            }
+          }
+        }
+      </div>
+    } @else {
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th class="check">
+                <input
+                  type="checkbox"
+                  [checked]="allSelected()"
+                  (change)="toggleSelectAll(($any($event.target)).checked)"
+                />
+              </th>
+              <th>商品資訊</th>
+              <th>分類</th>
+              <th>價格</th>
+              <th>狀態</th>
+              <th>操作</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (product of pagedProducts(); track product.id) {
+              <tr [class.is-active]="dialogOpen() && editingId() === product.id">
+                <td class="check">
+                  <input
+                    type="checkbox"
+                    [checked]="isSelected(product.id)"
+                    (change)="toggleSelect(product.id, ($any($event.target)).checked)"
+                  />
+                </td>
+                <td>
+                  <div class="product-cell">
+                    <img [src]="product.image" [alt]="product.name" />
+                    <div>
+                      <strong>{{ product.name }}</strong>
+                      <span>{{ product.modelNumber || product.id }}</span>
+                    </div>
+                  </div>
+                </td>
+                <td>{{ product.categoryName || product.categoryLabel || product.category || '-' }}</td>
+                <td class="price">{{ formatPrice(product.price) }}</td>
+                <td>
+                  <label class="switch">
+                    <input
+                      type="checkbox"
+                      [checked]="product.enabled !== false"
+                      (change)="toggleEnabled(product, ($any($event.target)).checked)"
+                    />
+                    <span class="slider"></span>
+                    <span class="switch-label">{{ product.enabled !== false ? '上架' : '下架' }}</span>
+                  </label>
+                </td>
+                <td class="actions">
+                  <button type="button" class="icon-action" title="編輯" (click)="startEdit(product)">
+                    <svg viewBox="0 0 24 24" fill="none"><path d="M4 20h4l10-10-4-4L4 16v4Z" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/><path d="m12 6 4 4" stroke="currentColor" stroke-width="1.7"/></svg>
+                  </button>
+                  <button type="button" class="icon-action" title="複製" (click)="duplicate(product)">
+                    <svg viewBox="0 0 24 24" fill="none"><rect x="8" y="8" width="11" height="11" rx="2" stroke="currentColor" stroke-width="1.7"/><path d="M5 15V6a2 2 0 0 1 2-2h9" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg>
+                  </button>
+                  <button type="button" class="icon-action danger" title="刪除" (click)="remove(product)">
+                    <svg viewBox="0 0 24 24" fill="none"><path d="M5 8h14M10 11v6M14 11v6M8 8l1-3h6l1 3M7 8l1 12h8l1-12" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                  </button>
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+
+      <div class="pager">
+        <span>每頁顯示 {{ pageSize() }}</span>
+        <span>共 {{ itemCount() }} 筆</span>
+        <div class="pager-btns">
+          <button type="button" (click)="goPage(page() - 1)" [disabled]="page() <= 1">‹</button>
+          <span class="page-num is-active">{{ page() }}</span>
+          <button type="button" (click)="goPage(page() + 1)" [disabled]="page() >= totalPages()">›</button>
+        </div>
+      </div>
+    }
+  </section>
 </section>
+
+@if (dialogOpen()) {
+  <div class="dialog-backdrop" (click)="onDialogBackdrop($event)" role="presentation">
+    <div
+      class="dialog"
+      role="dialog"
+      aria-modal="true"
+      [attr.aria-label]="editorTitle()"
+      (click)="$event.stopPropagation()"
+    >
+      <header class="dialog__head">
+        <h2><span class="bar"></span>{{ editorTitle() }}</h2>
+        <div class="dialog__head-actions">
+          @if (!isNew()) {
+            <button type="button" class="btn-ghost btn-sm" (click)="previewProduct()">預覽商品</button>
+            <button type="button" class="btn-ghost btn-sm" (click)="duplicateFromDialog()">複製商品</button>
+          }
+          <button type="button" class="dialog__close" aria-label="關閉" (click)="closeDialog()">×</button>
+        </div>
+      </header>
+
+      <div class="editor-tabs">
+        @for (tab of editorTabs; track tab.id) {
+          <button
+            type="button"
+            [class.is-active]="editorTab() === tab.id"
+            (click)="setEditorTab(tab.id)"
+          >
+            {{ tab.label }}
+          </button>
+        }
+      </div>
+
+      <form class="editor" (ngSubmit)="save()">
+        <div class="dialog__body">
+          @if (editorTab() === 'basic') {
+            <div class="basic-layout">
+              <div class="image-panel">
+                <div class="image-main">
+                  @if (previewImages()[activeImageIndex()]; as current) {
+                    <img [src]="current" [alt]="form.name || '商品圖片'" />
+                  } @else {
+                    <div class="image-empty">尚未上傳圖片</div>
+                  }
+                </div>
+                <div class="thumb-row">
+                  @for (image of previewImages(); track $index; let i = $index) {
+                    <button
+                      type="button"
+                      class="thumb"
+                      [class.is-active]="activeImageIndex() === i"
+                      (click)="selectImage(i)"
+                    >
+                      <img [src]="image" [alt]="'商品圖 ' + (i + 1)" />
+                    </button>
+                  }
+                  <label class="thumb thumb--add" [class.is-busy]="uploading()">
+                    <input type="file" accept="image/*" hidden (change)="onGallerySelected($event)" />
+                    <span>+ 新增</span>
+                  </label>
+                </div>
+              </div>
+
+              <div class="fields">
+                <label>
+                  <span>商品名稱 <em>*</em></span>
+                  <input name="name" [(ngModel)]="form.name" required />
+                </label>
+                <div class="row-2">
+                  <label>
+                    <span>商品型號</span>
+                    <input name="modelNumber" [(ngModel)]="form.modelNumber" />
+                  </label>
+                  <label>
+                    <span>商品分類 <em>*</em></span>
+                    <select name="category" [(ngModel)]="form.category" required>
+                      <option value="" disabled>請選擇分類</option>
+                      @for (category of categories(); track category.id) {
+                        <option [value]="category.id">{{ category.name }}</option>
+                      }
+                    </select>
+                  </label>
+                </div>
+                <label>
+                  <span>品牌</span>
+                  <select name="brand" [(ngModel)]="form.brand">
+                    @for (brand of brands; track brand) {
+                      <option [value]="brand">{{ brand }}</option>
+                    }
+                  </select>
+                </label>
+                <div class="row-2">
+                  <label>
+                    <span>售價 <em>*</em></span>
+                    <input name="price" type="number" min="0" [(ngModel)]="form.price" required />
+                  </label>
+                  <label>
+                    <span>原價</span>
+                    <input name="originalPrice" type="number" min="0" [(ngModel)]="form.originalPrice" />
+                  </label>
+                </div>
+                <div class="stock-row">
+                  <label>
+                    <span>庫存數量</span>
+                    <input
+                      name="stockQty"
+                      type="number"
+                      min="0"
+                      [(ngModel)]="form.stockQty"
+                      [disabled]="form.stockUnlimited"
+                    />
+                  </label>
+                  <label class="switch stock-switch">
+                    <input type="checkbox" name="stockUnlimited" [(ngModel)]="form.stockUnlimited" />
+                    <span class="slider"></span>
+                    <span class="switch-label">庫存無限制</span>
+                  </label>
+                </div>
+                <label>
+                  <span>商品摘要</span>
+                  <textarea name="summary" rows="3" [(ngModel)]="form.summary"></textarea>
+                </label>
+                <div class="row-2 status-row">
+                  <div>
+                    <span class="field-label">商品狀態</span>
+                    <label class="switch">
+                      <input type="checkbox" name="enabled" [(ngModel)]="form.enabled" />
+                      <span class="slider"></span>
+                      <span class="switch-label">{{ form.enabled ? '上架販售' : '下架' }}</span>
+                    </label>
+                  </div>
+                  <label>
+                    <span>顯示排序</span>
+                    <input name="sortOrder" type="number" min="0" [(ngModel)]="form.sortOrder" />
+                  </label>
+                </div>
+                <label class="checkbox">
+                  <input type="checkbox" name="hidePrice" [(ngModel)]="form.hidePrice" />
+                  <span>隱藏價格（前台顯示洽詢）</span>
+                </label>
+              </div>
+            </div>
+          }
+
+          @if (editorTab() === 'images') {
+            <div class="images-tab">
+              <div class="image-main image-main--lg">
+                @if (previewImages()[activeImageIndex()]; as current) {
+                  <img [src]="current" [alt]="form.name || '商品圖片'" />
+                } @else {
+                  <div class="image-empty">尚未上傳圖片</div>
+                }
+              </div>
+              <div class="thumb-row">
+                @for (image of previewImages(); track $index; let i = $index) {
+                  <div class="thumb-wrap">
+                    <button
+                      type="button"
+                      class="thumb"
+                      [class.is-active]="activeImageIndex() === i"
+                      (click)="selectImage(i)"
+                    >
+                      <img [src]="image" [alt]="'商品圖 ' + (i + 1)" />
+                    </button>
+                    <button type="button" class="thumb-remove" (click)="removeImage(i)">刪除</button>
+                  </div>
+                }
+                <label class="thumb thumb--add" [class.is-busy]="uploading()">
+                  <input type="file" accept="image/*" hidden (change)="onCoverSelected($event)" />
+                  <span>+ 新增圖片</span>
+                </label>
+              </div>
+              <p class="hint">建議上傳清晰商品圖，第一張會作為前台主圖。</p>
+            </div>
+          }
+
+          @if (editorTab() === 'specs') {
+            <div class="repeat-list">
+              @for (spec of form.specs; track $index; let i = $index) {
+                <div class="repeat-row">
+                  <input [(ngModel)]="spec.label" [name]="'specLabel' + i" placeholder="規格名稱" />
+                  <input [(ngModel)]="spec.value" [name]="'specValue' + i" placeholder="規格內容" />
+                  <button type="button" class="btn-ghost btn-sm" (click)="removeSpec(i)">移除</button>
+                </div>
+              }
+              <button type="button" class="btn-ghost" (click)="addSpec()">+ 新增規格</button>
+            </div>
+          }
+
+          @if (editorTab() === 'details') {
+            <div class="fields">
+              <label>
+                <span>商品描述</span>
+                <textarea name="description" rows="4" [(ngModel)]="form.description"></textarea>
+              </label>
+              <label>
+                <span>介紹標題</span>
+                <input name="introTitle" [(ngModel)]="form.introTitle" />
+              </label>
+              <label>
+                <span>介紹內文</span>
+                <textarea name="introBody" rows="4" [(ngModel)]="form.introBody"></textarea>
+              </label>
+              <label>
+                <span>介紹重點（每行一項）</span>
+                <textarea name="introBulletsText" rows="3" [(ngModel)]="form.introBulletsText"></textarea>
+              </label>
+              <label>
+                <span>商品亮點（每行一項）</span>
+                <textarea name="highlightsText" rows="3" [(ngModel)]="form.highlightsText"></textarea>
+              </label>
+
+              <div class="subhead">
+                <h3>使用說明</h3>
+                <button type="button" class="btn-ghost btn-sm" (click)="addUsageStep()">+ 新增步驟</button>
+              </div>
+              @for (step of form.usageSteps; track $index; let i = $index) {
+                <div class="repeat-block">
+                  <input [(ngModel)]="step.title" [name]="'usageTitle' + i" placeholder="步驟標題" />
+                  <textarea [(ngModel)]="step.body" [name]="'usageBody' + i" rows="2" placeholder="步驟說明"></textarea>
+                  <button type="button" class="btn-ghost btn-sm" (click)="removeUsageStep(i)">移除</button>
+                </div>
+              }
+
+              <div class="subhead">
+                <h3>常見問題</h3>
+                <button type="button" class="btn-ghost btn-sm" (click)="addFaq()">+ 新增 FAQ</button>
+              </div>
+              @for (faq of form.faqs; track $index; let i = $index) {
+                <div class="repeat-block">
+                  <input [(ngModel)]="faq.question" [name]="'faqQ' + i" placeholder="問題" />
+                  <textarea [(ngModel)]="faq.answer" [name]="'faqA' + i" rows="2" placeholder="回答"></textarea>
+                  <button type="button" class="btn-ghost btn-sm" (click)="removeFaq(i)">移除</button>
+                </div>
+              }
+            </div>
+          }
+
+          @if (editorTab() === 'seo') {
+            <div class="fields">
+              <label>
+                <span>SEO 標題</span>
+                <input name="seoTitle" [(ngModel)]="form.seoTitle" placeholder="搜尋結果標題" />
+              </label>
+              <label>
+                <span>SEO 描述</span>
+                <textarea
+                  name="seoDescription"
+                  rows="4"
+                  [(ngModel)]="form.seoDescription"
+                  placeholder="搜尋結果摘要說明"
+                ></textarea>
+              </label>
+              <p class="hint">建議標題 30–60 字，描述 70–160 字，有助於搜尋引擎呈現。</p>
+            </div>
+          }
+        </div>
+
+        <div class="form-actions">
+          <button type="button" class="btn-ghost" (click)="closeDialog()">取消</button>
+          <button type="submit" class="btn-primary" [disabled]="saving() || uploading()">
+            {{ saving() ? '儲存中...' : '儲存變更' }}
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+}

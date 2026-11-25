@@ -1,7 +1,7 @@
 import { Component, inject, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { CatalogService } from '../../../../services/catalog.service';
-import { CategoryItem } from '../../models';
+import { HomeCategory } from '../../models';
 
 @Component({
   selector: 'app-category-section',
@@ -11,9 +11,19 @@ import { CategoryItem } from '../../models';
 })
 export class CategorySection {
   private readonly catalog = inject(CatalogService);
-  protected readonly categories = signal<CategoryItem[]>([]);
+  protected readonly categories = signal<HomeCategory[]>([]);
 
   constructor() {
-    this.catalog.getCategories().subscribe((categories) => this.categories.set(categories));
+    this.catalog.getHomeCategories().subscribe((categories) => this.categories.set(categories));
+  }
+
+  /** Convert "/products/a" into ['/products', 'a'] */
+  protected linkCommands(item: HomeCategory): string[] {
+    const link = (item.link || `/products/${item.id}`).trim();
+    if (!link.startsWith('/')) {
+      return ['/'];
+    }
+    const parts = link.split('/').filter(Boolean);
+    return ['/', ...parts];
   }
 }

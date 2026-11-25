@@ -1,0 +1,162 @@
+<section class="home-cats-page">
+  <header class="page-head">
+    <div>
+      <h1>熱門分類管理</h1>
+      <p>管理首頁顯示的熱門商品分類，設定分類名稱、圖片、連結與顯示順序。</p>
+    </div>
+  </header>
+
+  @if (error(); as message) {
+    <p class="feedback">{{ message }}</p>
+  }
+
+  <div class="layout">
+    <section class="card list-card">
+      <div class="list-toolbar">
+        <span class="list-tab">分類列表 ({{ itemCount() }})</span>
+        <button type="button" class="btn-primary" (click)="startCreate()">+ 新增分類</button>
+      </div>
+
+      @if (loading()) {
+        <div class="state">載入中...</div>
+      } @else if (!items().length) {
+        <div class="state">尚無熱門分類，請點「新增分類」建立第一筆。</div>
+      } @else {
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th class="check">
+                  <input
+                    type="checkbox"
+                    [checked]="allSelected()"
+                    (change)="toggleSelectAll(($any($event.target)).checked)"
+                  />
+                </th>
+                <th>排序</th>
+                <th>分類圖片</th>
+                <th>分類名稱</th>
+                <th>連結分類/頁面</th>
+                <th>狀態</th>
+                <th>操作</th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (item of items(); track item.id) {
+                <tr [class.is-active]="editingId() === item.id">
+                  <td class="check">
+                    <input
+                      type="checkbox"
+                      [checked]="isSelected(item.id)"
+                      (change)="toggleSelect(item.id, ($any($event.target)).checked)"
+                    />
+                  </td>
+                  <td class="sort">
+                    <span class="drag" aria-hidden="true">⋮⋮</span>
+                    <strong>{{ item.sortOrder }}</strong>
+                  </td>
+                  <td>
+                    <img class="thumb" [src]="item.image" [alt]="item.name" />
+                  </td>
+                  <td>
+                    <strong>{{ item.name }}</strong>
+                  </td>
+                  <td class="muted">{{ item.link }}</td>
+                  <td>
+                    <label class="switch">
+                      <input
+                        type="checkbox"
+                        [checked]="item.enabled"
+                        (change)="toggleEnabled(item, ($any($event.target)).checked)"
+                      />
+                      <span class="slider"></span>
+                      <span class="switch-label">{{ item.enabled ? '啟用' : '停用' }}</span>
+                    </label>
+                  </td>
+                  <td class="actions">
+                    <button type="button" class="icon-action" title="編輯" (click)="startEdit(item)">
+                      <svg viewBox="0 0 24 24" fill="none"><path d="M4 20h4l10-10-4-4L4 16v4Z" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/><path d="m12 6 4 4" stroke="currentColor" stroke-width="1.7"/></svg>
+                    </button>
+                    <button type="button" class="icon-action danger" title="刪除" (click)="remove(item)">
+                      <svg viewBox="0 0 24 24" fill="none"><path d="M5 8h14M10 11v6M14 11v6M8 8l1-3h6l1 3M7 8l1 12h8l1-12" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                    </button>
+                  </td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+      }
+    </section>
+
+    <section class="card editor-card">
+      <h2><span class="bar"></span>{{ editorTitle() }}</h2>
+      <form class="editor" (ngSubmit)="save()">
+        <label>
+          <span>分類名稱 <em>*</em></span>
+          <input name="name" [(ngModel)]="form.name" required />
+        </label>
+
+        <div class="image-field">
+          <span class="field-label">分類圖片 <em>*</em></span>
+          <div class="image-box">
+            @if (form.image) {
+              <img [src]="form.image" [alt]="form.name || '分類預覽'" />
+            } @else {
+              <div class="image-empty">尚未選擇圖片</div>
+            }
+            <label class="image-edit" [class.is-busy]="uploading()">
+              <input type="file" accept="image/jpeg,image/png,image/webp,image/gif" hidden (change)="onFileSelected($event)" />
+              <svg viewBox="0 0 24 24" fill="none"><path d="M4 20h4l10-10-4-4L4 16v4Z" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/><path d="m12 6 4 4" stroke="currentColor" stroke-width="1.7"/></svg>
+            </label>
+          </div>
+          <p class="hint">建議尺寸：400 × 300 px。支援 JPG、PNG、WebP，檔案大小建議 2MB 以內</p>
+        </div>
+
+        <div class="link-field">
+          <span class="field-label">連結分類/頁面 <em>*</em></span>
+          <div class="link-row">
+            <div class="link-input">
+              <span aria-hidden="true">🔗</span>
+              <input name="link" [(ngModel)]="form.link" required />
+            </div>
+            <button type="button" class="btn-ghost pick-btn" (click)="showCategoryPicker.set(!showCategoryPicker())">
+              選擇分類
+            </button>
+          </div>
+          @if (showCategoryPicker()) {
+            <div class="picker">
+              @for (category of productCategories(); track category.id) {
+                <button type="button" (click)="pickCategory(category)">
+                  <img [src]="category.image" [alt]="category.name" />
+                  <span>{{ category.name }}</span>
+                </button>
+              }
+            </div>
+          }
+        </div>
+
+        <label>
+          <span>顯示順序</span>
+          <input name="sortOrder" type="number" min="1" [(ngModel)]="form.sortOrder" />
+        </label>
+
+        <div>
+          <span class="field-label">顯示狀態</span>
+          <label class="switch">
+            <input type="checkbox" name="enabled" [(ngModel)]="form.enabled" />
+            <span class="slider"></span>
+            <span class="switch-label">啟用顯示</span>
+          </label>
+        </div>
+
+        <div class="form-actions">
+          <button type="button" class="btn-ghost" (click)="cancelEdit()">取消</button>
+          <button type="submit" class="btn-primary" [disabled]="saving() || uploading()">
+            {{ saving() ? '儲存中...' : '儲存變更' }}
+          </button>
+        </div>
+      </form>
+    </section>
+  </div>
+</section>

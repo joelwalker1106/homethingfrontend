@@ -32,6 +32,6 @@ export class App implements OnInit {
   );
 
   private isChromeHidden(url: string): boolean {
-    return url.startsWith('/admin');
+    return url.startsWith('/dashboard');
   }
 }

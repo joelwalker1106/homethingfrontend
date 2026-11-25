@@ -4,7 +4,7 @@
     <ul class="grid">
       @for (category of categories(); track category.id) {
         <li>
-          <a class="item" [routerLink]="['/products', category.id]">
+          <a class="item" [routerLink]="linkCommands(category)">
             <span class="thumb">
               <img [src]="category.image" [alt]="category.name" />
             </span>
