@@ -1,0 +1,322 @@
+@if (busy()) {
+  <div class="page-busy" role="alertdialog" aria-live="assertive" aria-busy="true">
+    <div class="page-busy__card">
+      <span class="page-busy__spinner" aria-hidden="true"></span>
+      <p>{{ busyMessage() }}</p>
+    </div>
+  </div>
+}
+
+<section class="media-page">
+  <header class="page-head">
+    <div class="page-head__title">
+      <span class="title-icon" aria-hidden="true">🖼</span>
+      <div>
+        <h1>媒體庫管理</h1>
+        <p>上傳、分類、搜尋與編輯網站圖片素材，集中管理 Banner、商品與文章封面。</p>
+      </div>
+    </div>
+  </header>
+
+  @if (error(); as message) {
+    <p class="feedback">{{ message }}</p>
+  }
+
+  <div class="toolbar card">
+    <div class="toolbar-left">
+      <label class="btn-primary">
+        <input type="file" accept="image/*" hidden (change)="onUpload($event)" />
+        上傳檔案
+      </label>
+      <button type="button" class="btn-ghost" (click)="openFolderDialog()">新增資料夾</button>
+      <label class="search">
+        <span aria-hidden="true">⌕</span>
+        <input
+          type="search"
+          placeholder="搜尋檔名..."
+          [ngModel]="keyword()"
+          (ngModelChange)="setKeyword($event)"
+        />
+      </label>
+      <select [ngModel]="typeFilter()" (ngModelChange)="setTypeFilter($event)">
+        <option value="all">全部類型</option>
+        <option value="image">圖片</option>
+        <option value="image/jpeg">JPEG</option>
+        <option value="image/png">PNG</option>
+        <option value="image/webp">WebP</option>
+      </select>
+      <select [ngModel]="sort()" (ngModelChange)="setSort($event)">
+        <option value="newest">最新上傳</option>
+        <option value="oldest">最早上傳</option>
+        <option value="name">檔名</option>
+        <option value="size">檔案大小</option>
+      </select>
+    </div>
+    <div class="view-toggle">
+      <button type="button" [class.is-active]="viewMode() === 'grid'" (click)="setView('grid')">網格</button>
+      <button type="button" [class.is-active]="viewMode() === 'list'" (click)="setView('list')">列表</button>
+    </div>
+  </div>
+
+  <div class="layout">
+    <aside class="card folders">
+      <button
+        type="button"
+        class="folder-item"
+        [class.is-active]="selectedFolderId() === null"
+        (click)="selectFolder(null)"
+      >
+        <span>全部媒體檔案</span>
+        <em>{{ totalCount() }}</em>
+      </button>
+      @for (folder of folders(); track folder.id) {
+        <button
+          type="button"
+          class="folder-item"
+          [class.is-active]="selectedFolderId() === folder.id"
+          (click)="selectFolder(folder.id)"
+        >
+          <span>{{ folder.name }}</span>
+          <em>{{ folder.count }}</em>
+        </button>
+      }
+
+      @if (stats(); as usage) {
+        <div class="usage">
+          <strong>媒體空間</strong>
+          <div class="usage-bar">
+            <span [style.width.%]="usagePercent()"></span>
+          </div>
+          <p>{{ formatSize(usage.usedBytes) }} / {{ formatSize(usage.quotaBytes) }}（{{ usagePercent() }}%）</p>
+        </div>
+      }
+    </aside>
+
+    <section class="card browser">
+      @if (loading()) {
+        <div class="state">載入中...</div>
+      } @else if (!pagedAssets().length) {
+        <div class="state">此資料夾尚無檔案，點「上傳檔案」開始。</div>
+      } @else if (viewMode() === 'grid') {
+        <div class="grid">
+          @for (asset of pagedAssets(); track asset.id) {
+            <article
+              class="tile"
+              [class.is-active]="activeId() === asset.id"
+              (click)="selectAsset(asset)"
+            >
+              <label class="check" (click)="$event.stopPropagation()">
+                <input
+                  type="checkbox"
+                  [checked]="isSelected(asset.id)"
+                  (change)="toggleSelect(asset.id, ($any($event.target)).checked)"
+                />
+              </label>
+              <img [src]="asset.url" [alt]="asset.filename" />
+              <div class="tile__meta">
+                <strong>{{ asset.filename }}</strong>
+                <span>{{ formatResolution(asset) }} · {{ formatSize(asset.sizeBytes) }}</span>
+              </div>
+            </article>
+          }
+        </div>
+      } @else {
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th></th>
+                <th>檔案</th>
+                <th>類型</th>
+                <th>尺寸</th>
+                <th>大小</th>
+                <th>上傳時間</th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (asset of pagedAssets(); track asset.id) {
+                <tr [class.is-active]="activeId() === asset.id" (click)="selectAsset(asset)">
+                  <td>
+                    <input
+                      type="checkbox"
+                      [checked]="isSelected(asset.id)"
+                      (click)="$event.stopPropagation()"
+                      (change)="toggleSelect(asset.id, ($any($event.target)).checked)"
+                    />
+                  </td>
+                  <td>
+                    <div class="file-cell">
+                      <img [src]="asset.url" [alt]="asset.filename" />
+                      <strong>{{ asset.filename }}</strong>
+                    </div>
+                  </td>
+                  <td>{{ typeLabel(asset.contentType) }}</td>
+                  <td>{{ formatResolution(asset) }}</td>
+                  <td>{{ formatSize(asset.sizeBytes) }}</td>
+                  <td>{{ asset.createdAt }}</td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+      }
+
+      @if (selectedCount() || activeAsset()) {
+        <div class="batch-bar">
+          <span>已選 {{ selectedCount() || 1 }} 項</span>
+          <div class="batch-actions">
+            <button type="button" class="btn-ghost btn-sm" (click)="downloadSelected()">下載</button>
+            <button type="button" class="btn-ghost btn-sm" (click)="openMoveDialog()">移至資料夾</button>
+            <button type="button" class="btn-ghost btn-sm" (click)="openTagsDialog()">設定標籤</button>
+            <button type="button" class="btn-ghost btn-sm danger" (click)="deleteSelected()">刪除</button>
+          </div>
+          <div class="pager">
+            <button type="button" (click)="goPage(page() - 1)" [disabled]="page() <= 1">‹</button>
+            <span>{{ page() }} / {{ totalPages() }}</span>
+            <button type="button" (click)="goPage(page() + 1)" [disabled]="page() >= totalPages()">›</button>
+          </div>
+        </div>
+      }
+    </section>
+
+    <aside class="card inspector">
+      <h2><span class="bar"></span>檔案資訊</h2>
+      @if (activeAsset(); as asset) {
+        <div class="preview">
+          <img [src]="asset.url" [alt]="asset.filename" />
+        </div>
+        <div class="meta">
+          <p><span>檔名</span><strong>{{ asset.filename }}</strong></p>
+          <p><span>類型</span><strong>{{ typeLabel(asset.contentType) }}</strong></p>
+          <p><span>大小</span><strong>{{ formatSize(asset.sizeBytes) }}</strong></p>
+          <p><span>尺寸</span><strong>{{ formatResolution(asset) }}</strong></p>
+          <p><span>上傳時間</span><strong>{{ asset.createdAt }}</strong></p>
+        </div>
+        <div class="tags">
+          <span class="label">標籤</span>
+          <div class="tag-row">
+            @for (tag of asset.tags; track tag) {
+              <em>{{ tag }}</em>
+            } @empty {
+              <span class="muted">尚未設定標籤</span>
+            }
+          </div>
+        </div>
+        <div class="desc">
+          <span class="label">檔案描述</span>
+          <p>{{ asset.description || '尚無描述' }}</p>
+        </div>
+        <div class="inspector-actions">
+          <button type="button" class="btn-ghost" (click)="openEditDialog(asset)">編輯</button>
+          <button type="button" class="btn-ghost danger" (click)="deleteSelected(asset)">刪除</button>
+        </div>
+      } @else {
+        <div class="state">選擇一個檔案以查看詳細資訊。</div>
+      }
+    </aside>
+  </div>
+</section>
+
+@if (folderDialogOpen()) {
+  <div class="dialog-backdrop" (click)="closeFolderDialog()" role="presentation">
+    <div class="dialog dialog--sm" role="dialog" aria-modal="true" (click)="$event.stopPropagation()">
+      <header class="dialog__head">
+        <h2><span class="bar"></span>新增資料夾</h2>
+        <button type="button" class="dialog__close" (click)="closeFolderDialog()">×</button>
+      </header>
+      <form class="dialog__body" (ngSubmit)="saveFolder()">
+        <label>
+          <span>資料夾名稱 <em>*</em></span>
+          <input name="folderName" [(ngModel)]="folderName" required />
+        </label>
+        <div class="form-actions">
+          <button type="button" class="btn-ghost" (click)="closeFolderDialog()">取消</button>
+          <button type="submit" class="btn-primary">建立</button>
+        </div>
+      </form>
+    </div>
+  </div>
+}
+
+@if (editDialogOpen()) {
+  <div class="dialog-backdrop" (click)="closeEditDialog()" role="presentation">
+    <div class="dialog" role="dialog" aria-modal="true" (click)="$event.stopPropagation()">
+      <header class="dialog__head">
+        <h2><span class="bar"></span>編輯檔案</h2>
+        <button type="button" class="dialog__close" (click)="closeEditDialog()">×</button>
+      </header>
+      <form class="dialog__body" (ngSubmit)="saveEdit()">
+        <label>
+          <span>檔名</span>
+          <input name="filename" [(ngModel)]="editForm.filename" />
+        </label>
+        <label>
+          <span>資料夾</span>
+          <select name="folderId" [(ngModel)]="editForm.folderId">
+            @for (folder of folders(); track folder.id) {
+              <option [value]="folder.id">{{ folder.name }}</option>
+            }
+          </select>
+        </label>
+        <label>
+          <span>標籤（逗號分隔）</span>
+          <input name="tags" [(ngModel)]="editForm.tagsText" placeholder="血壓計, 健康監測" />
+        </label>
+        <label>
+          <span>檔案描述</span>
+          <textarea name="description" rows="3" [(ngModel)]="editForm.description"></textarea>
+        </label>
+        <div class="form-actions">
+          <button type="button" class="btn-ghost" (click)="closeEditDialog()">取消</button>
+          <button type="submit" class="btn-primary">儲存變更</button>
+        </div>
+      </form>
+    </div>
+  </div>
+}
+
+@if (moveDialogOpen()) {
+  <div class="dialog-backdrop" (click)="closeMoveDialog()" role="presentation">
+    <div class="dialog dialog--sm" role="dialog" aria-modal="true" (click)="$event.stopPropagation()">
+      <header class="dialog__head">
+        <h2><span class="bar"></span>移至資料夾</h2>
+        <button type="button" class="dialog__close" (click)="closeMoveDialog()">×</button>
+      </header>
+      <form class="dialog__body" (ngSubmit)="confirmMove()">
+        <label>
+          <span>目標資料夾</span>
+          <select name="moveFolderId" [(ngModel)]="moveFolderId">
+            @for (folder of folders(); track folder.id) {
+              <option [value]="folder.id">{{ folder.name }}</option>
+            }
+          </select>
+        </label>
+        <div class="form-actions">
+          <button type="button" class="btn-ghost" (click)="closeMoveDialog()">取消</button>
+          <button type="submit" class="btn-primary">移動</button>
+        </div>
+      </form>
+    </div>
+  </div>
+}
+
+@if (tagsDialogOpen()) {
+  <div class="dialog-backdrop" (click)="closeTagsDialog()" role="presentation">
+    <div class="dialog dialog--sm" role="dialog" aria-modal="true" (click)="$event.stopPropagation()">
+      <header class="dialog__head">
+        <h2><span class="bar"></span>設定標籤</h2>
+        <button type="button" class="dialog__close" (click)="closeTagsDialog()">×</button>
+      </header>
+      <form class="dialog__body" (ngSubmit)="confirmTags()">
+        <label>
+          <span>標籤（逗號分隔）</span>
+          <input name="batchTags" [(ngModel)]="tagsText" placeholder="血壓計, 健康監測" />
+        </label>
+        <div class="form-actions">
+          <button type="button" class="btn-ghost" (click)="closeTagsDialog()">取消</button>
+          <button type="submit" class="btn-primary">套用</button>
+        </div>
+      </form>
+    </div>
+  </div>
+}

@@ -1,8 +1,10 @@
 import { Routes } from '@angular/router';
 import { adminGuard } from './guards/admin.guard';
 import { AdminBanners } from './pages/admin/banners/admin-banners';
+import { AdminCategories } from './pages/admin/categories/admin-categories';
 import { AdminDashboard } from './pages/admin/dashboard/admin-dashboard';
 import { AdminHomeCategories } from './pages/admin/home-categories/admin-home-categories';
+import { AdminMedia } from './pages/admin/media/admin-media';
 import { AdminMenus } from './pages/admin/menus/admin-menus';
 import { AdminNews } from './pages/admin/news/admin-news';
 import { AdminProducts } from './pages/admin/products/admin-products';
@@ -28,8 +30,10 @@ export const routes: Routes = [
       { path: 'home-categories', component: AdminHomeCategories },
       { path: 'news', component: AdminNews },
       { path: 'menus', component: AdminMenus },
+      { path: 'media', component: AdminMedia },
       { path: 'settings', component: AdminSettings },
       { path: 'products', component: AdminProducts },
+      { path: 'categories', component: AdminCategories },
       { path: 'products/new', redirectTo: '/dashboard/products' },
       { path: 'products/:productId', redirectTo: '/dashboard/products' },
     ],

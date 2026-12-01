@@ -26,6 +26,12 @@ export class CatalogService {
       .pipe(catchError(() => of([] as CategoryItem[])));
   }
 
+  getCategoriesManage() {
+    return this.http
+      .get<CategoryItem[]>('/api/categories/manage', { params: { tree: '0' } })
+      .pipe(catchError(() => of([] as CategoryItem[])));
+  }
+
   getCategory(id: string) {
     return this.http
       .get<CategoryItem | null>(`/api/categories/${id}`)

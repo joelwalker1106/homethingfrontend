@@ -47,6 +47,11 @@ export interface CategoryItem {
   image: string;
   hidePrice?: boolean;
   sortOrder?: number;
+  parentId?: string | null;
+  enabled?: boolean;
+  description?: string;
+  productCount?: number;
+  children?: CategoryItem[];
 }
 
 export interface SpecItem {

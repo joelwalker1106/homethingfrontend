@@ -69,7 +69,7 @@
         商品管理
       </a>
 
-      <a href="#" (click)="$event.preventDefault(); closeMenu()">
+      <a routerLink="/dashboard/categories" routerLinkActive="is-active" (click)="closeMenu()">
         <span class="nav-icon" aria-hidden="true">
           <svg viewBox="0 0 24 24" fill="none">
             <path d="M4 7h6l2 3h8v9a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7Z" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/>
@@ -78,7 +78,7 @@
         商品分類
       </a>
 
-      <a href="#" (click)="$event.preventDefault(); closeMenu()">
+      <a routerLink="/dashboard/media" routerLinkActive="is-active" (click)="closeMenu()">
         <span class="nav-icon" aria-hidden="true">
           <svg viewBox="0 0 24 24" fill="none">
             <rect x="3.5" y="5" width="17" height="14" rx="2" stroke="currentColor" stroke-width="1.7"/>

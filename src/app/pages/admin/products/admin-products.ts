@@ -149,7 +149,7 @@ export class AdminProducts implements OnInit {
   });
 
   ngOnInit(): void {
-    this.catalog.getCategories().subscribe((categories) => this.categories.set(categories));
+    this.catalog.getCategoriesManage().subscribe((categories) => this.categories.set(categories));
     this.reload();
   }
 

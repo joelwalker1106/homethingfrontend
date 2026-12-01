@@ -13,7 +13,9 @@ export class AdminHomeCategoriesService {
   }
 
   listProductCategories() {
-    return this.http.get<CategoryItem[]>('/api/categories');
+    return this.http.get<CategoryItem[]>('/api/categories/manage', {
+      params: { tree: '0' },
+    });
   }
 
   create(payload: HomeCategoryPayload) {

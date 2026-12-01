@@ -69,11 +69,24 @@ export class AdminShell {
         { label: '商品管理' },
       ];
     }
+    if (url.startsWith('/dashboard/categories')) {
+      return [
+        { label: 'Home', link: '/' },
+        { label: '商品管理' },
+        { label: '商品分類' },
+      ];
+    }
     if (url.startsWith('/dashboard/menus')) {
       return [
         { label: 'Home', link: '/' },
         { label: '網站設定' },
         { label: '導覽選單' },
+      ];
+    }
+    if (url.startsWith('/dashboard/media')) {
+      return [
+        { label: 'Home', link: '/' },
+        { label: '媒體庫' },
       ];
     }
     if (url.startsWith('/dashboard/settings')) {

@@ -68,7 +68,7 @@ export class AdminProductForm implements OnInit {
 
   ngOnInit(): void {
     const productId = this.route.snapshot.paramMap.get('productId');
-    this.catalog.getCategories().subscribe((categories) => this.categories.set(categories));
+    this.catalog.getCategoriesManage().subscribe((categories) => this.categories.set(categories));
 
     if (!productId || productId === 'new') {
       this.isNew.set(true);
