@@ -267,8 +267,9 @@
                 <label>
                   <span>品牌</span>
                   <select name="brand" [(ngModel)]="form.brand">
-                    @for (brand of brands; track brand) {
-                      <option [value]="brand">{{ brand }}</option>
+                    <option value="">— 選擇品牌 —</option>
+                    @for (brand of brands(); track brand.id) {
+                      <option [value]="brand.name">{{ brand.name }}{{ brand.nameEn ? ' / ' + brand.nameEn : '' }}</option>
                     }
                   </select>
                 </label>

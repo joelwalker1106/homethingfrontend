@@ -1,6 +1,7 @@
 import { Routes } from '@angular/router';
 import { adminGuard } from './guards/admin.guard';
 import { AdminBanners } from './pages/admin/banners/admin-banners';
+import { AdminBrands } from './pages/admin/brands/admin-brands';
 import { AdminCategories } from './pages/admin/categories/admin-categories';
 import { AdminDashboard } from './pages/admin/dashboard/admin-dashboard';
 import { AdminHomeCategories } from './pages/admin/home-categories/admin-home-categories';
@@ -34,6 +35,7 @@ export const routes: Routes = [
       { path: 'settings', component: AdminSettings },
       { path: 'products', component: AdminProducts },
       { path: 'categories', component: AdminCategories },
+      { path: 'brands', component: AdminBrands },
       { path: 'products/new', redirectTo: '/dashboard/products' },
       { path: 'products/:productId', redirectTo: '/dashboard/products' },
     ],

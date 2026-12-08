@@ -54,6 +54,17 @@ export interface CategoryItem {
   children?: CategoryItem[];
 }
 
+export interface BrandItem {
+  id: string;
+  name: string;
+  nameEn?: string;
+  logo: string;
+  description?: string;
+  sortOrder?: number;
+  enabled?: boolean;
+  productCount?: number;
+}
+
 export interface SpecItem {
   label: string;
   value: string;

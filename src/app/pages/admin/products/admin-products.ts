@@ -3,6 +3,7 @@ import { FormsModule } from '@angular/forms';
 import { AdminProductsService } from '../../../services/admin-products.service';
 import { CatalogService } from '../../../services/catalog.service';
 import {
+  BrandItem,
   CategoryItem,
   FaqItem,
   FeatureCard,
@@ -65,7 +66,7 @@ export class AdminProducts implements OnInit {
   private readonly api = inject(AdminProductsService);
   private readonly catalog = inject(CatalogService);
 
-  protected readonly brands = ['歐姆龍', '魚躍', '亞培', 'HomeThing', '其他'];
+  protected readonly brands = signal<BrandItem[]>([]);
   protected readonly editorTabs: { id: EditorTab; label: string }[] = [
     { id: 'basic', label: '基本資訊' },
     { id: 'images', label: '商品圖片' },
@@ -150,6 +151,7 @@ export class AdminProducts implements OnInit {
 
   ngOnInit(): void {
     this.catalog.getCategoriesManage().subscribe((categories) => this.categories.set(categories));
+    this.catalog.getBrandsManage().subscribe((brands) => this.brands.set(brands));
     this.reload();
   }
 
@@ -550,7 +552,7 @@ export class AdminProducts implements OnInit {
       category: '',
       categoryLabel: '',
       modelNumber: '',
-      brand: '歐姆龍',
+      brand: '',
       image: '',
       images: [],
       price: 0,
@@ -594,7 +596,7 @@ export class AdminProducts implements OnInit {
       category: product.category || '',
       categoryLabel: product.categoryLabel || '',
       modelNumber: product.modelNumber || '',
-      brand: product.brand || '歐姆龍',
+      brand: product.brand || '',
       image: product.image || images[0] || '',
       images,
       price: product.price,

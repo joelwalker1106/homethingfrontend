@@ -1,0 +1,276 @@
+<section class="brands-page">
+  <header class="page-head">
+    <div>
+      <h1>品牌管理</h1>
+      <p>管理前台品牌館顯示的品牌資訊、Logo 與排序。</p>
+    </div>
+  </header>
+
+  <div class="stats">
+    <article class="stat-card">
+      <span>品牌總數</span>
+      <strong>{{ stats().total }}</strong>
+    </article>
+    <article class="stat-card">
+      <span>啟用品牌</span>
+      <strong>{{ stats().enabled }}</strong>
+    </article>
+    <article class="stat-card">
+      <span>停用品牌</span>
+      <strong>{{ stats().disabled }}</strong>
+    </article>
+    <article class="stat-card">
+      <span>關聯商品總數</span>
+      <strong>{{ stats().products }}</strong>
+    </article>
+  </div>
+
+  @if (error(); as message) {
+    <p class="feedback">{{ message }}</p>
+  }
+
+  <section class="card list-card">
+    <div class="list-toolbar">
+      <div class="toolbar-left">
+        <button type="button" class="btn-primary" (click)="startCreate()">+ 新增品牌</button>
+        <select
+          [ngModel]="statusFilter()"
+          (ngModelChange)="onStatusFilter($event)"
+          aria-label="狀態篩選"
+        >
+          <option value="all">全部狀態</option>
+          <option value="enabled">啟用</option>
+          <option value="disabled">停用</option>
+        </select>
+        <select
+          [ngModel]="letterFilter()"
+          (ngModelChange)="onLetterFilter($event)"
+          aria-label="字母篩選"
+        >
+          <option value="all">全部字母</option>
+          @for (letter of letterOptions(); track letter) {
+            <option [value]="letter">{{ letter }}</option>
+          }
+        </select>
+      </div>
+      <label class="search">
+        <span aria-hidden="true">🔍</span>
+        <input
+          type="search"
+          placeholder="搜尋品牌名稱..."
+          [ngModel]="keyword()"
+          (ngModelChange)="onKeyword($event)"
+        />
+      </label>
+    </div>
+
+    @if (loading()) {
+      <div class="state">載入中...</div>
+    } @else if (!filteredItems().length) {
+      <div class="state">尚無品牌資料，請點「新增品牌」建立第一筆。</div>
+    } @else {
+      <table>
+        <thead>
+          <tr>
+            <th class="check">
+              <input
+                type="checkbox"
+                [checked]="allSelected()"
+                (change)="toggleSelectAll(($any($event.target)).checked)"
+              />
+            </th>
+            <th>品牌 Logo</th>
+            <th>品牌名稱</th>
+            <th>英文名稱</th>
+            <th>商品數</th>
+            <th>狀態</th>
+            <th>排序</th>
+            <th>操作</th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (item of filteredItems(); track item.id) {
+            <tr [class.is-active]="dialogOpen() && editingId() === item.id">
+              <td class="check">
+                <input
+                  type="checkbox"
+                  [checked]="isSelected(item.id)"
+                  (change)="toggleSelect(item.id, ($any($event.target)).checked)"
+                />
+              </td>
+              <td>
+                <img class="logo" [src]="item.logo" [alt]="item.name" />
+              </td>
+              <td>
+                <strong>{{ item.name }}</strong>
+                <small>/brand/{{ item.id }}</small>
+              </td>
+              <td>{{ item.nameEn || '—' }}</td>
+              <td>{{ item.productCount || 0 }}</td>
+              <td>
+                <label class="switch">
+                  <input
+                    type="checkbox"
+                    [checked]="item.enabled !== false"
+                    (change)="toggleEnabled(item, ($any($event.target)).checked)"
+                  />
+                  <span class="slider"></span>
+                  <span class="switch-label">{{ item.enabled !== false ? '啟用' : '停用' }}</span>
+                </label>
+              </td>
+              <td>
+                <select
+                  class="sort-select"
+                  [ngModel]="item.sortOrder || 1"
+                  (ngModelChange)="saveSort(item, $event)"
+                >
+                  @for (option of listSortOptions(); track option) {
+                    <option [ngValue]="option">{{ option }}</option>
+                  }
+                </select>
+              </td>
+              <td class="actions">
+                <button type="button" class="icon-action" title="編輯" (click)="startEdit(item)">
+                  <svg viewBox="0 0 24 24" fill="none"><path d="M4 20h4l10-10-4-4L4 16v4Z" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/><path d="m12 6 4 4" stroke="currentColor" stroke-width="1.7"/></svg>
+                </button>
+                <button type="button" class="icon-action" title="複製" (click)="duplicate(item)">
+                  <svg viewBox="0 0 24 24" fill="none"><rect x="8" y="8" width="11" height="11" rx="1.5" stroke="currentColor" stroke-width="1.7"/><path d="M5 15V5.5A1.5 1.5 0 0 1 6.5 4H15" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg>
+                </button>
+                <button type="button" class="icon-action danger" title="刪除" (click)="remove(item)">
+                  <svg viewBox="0 0 24 24" fill="none"><path d="M5 8h14M10 11v6M14 11v6M8 8l1-3h6l1 3M7 8l1 12h8l1-12" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                </button>
+              </td>
+            </tr>
+          }
+        </tbody>
+      </table>
+      <footer class="list-footer">共 {{ filteredItems().length }} 個品牌</footer>
+    }
+  </section>
+</section>
+
+@if (dialogOpen()) {
+  <div class="dialog-backdrop" (click)="onDialogBackdrop($event)" role="presentation">
+    <div
+      class="dialog"
+      role="dialog"
+      aria-modal="true"
+      [attr.aria-label]="editorTitle()"
+      (click)="$event.stopPropagation()"
+    >
+      <header class="dialog__head">
+        <h2><span class="bar"></span>{{ editorTitle() }}</h2>
+        <button type="button" class="dialog__close" aria-label="關閉" (click)="closeDialog()">×</button>
+      </header>
+
+      @if (dialogError(); as message) {
+        <p class="dialog-feedback">{{ message }}</p>
+      }
+
+      <form class="editor" (ngSubmit)="save()">
+        <div class="dialog__body">
+          <label>
+            <span>品牌名稱 <em>*</em></span>
+            <input
+              name="name"
+              [(ngModel)]="form.name"
+              required
+              (blur)="slugifyName()"
+              placeholder="例如：歐姆龍"
+            />
+          </label>
+
+          <label>
+            <span>英文名稱</span>
+            <input
+              name="nameEn"
+              [(ngModel)]="form.nameEn"
+              (blur)="slugifyName()"
+              placeholder="例如：OMRON"
+            />
+          </label>
+
+          <div class="image-field">
+            <span class="field-label">品牌 Logo <em>*</em></span>
+            <div class="image-box">
+              @if (form.logo) {
+                <img [src]="form.logo" [alt]="form.name || '品牌預覽'" />
+              } @else {
+                <div class="image-empty">尚未選擇 Logo</div>
+              }
+            </div>
+            <div class="image-actions">
+              <label class="btn-ghost file-btn" [class.is-busy]="uploading()">
+                <input
+                  type="file"
+                  accept="image/jpeg,image/png,image/webp,image/gif"
+                  hidden
+                  (change)="onFileSelected($event)"
+                />
+                {{ uploading() ? '上傳中...' : '上傳圖片' }}
+              </label>
+              <button type="button" class="btn-ghost danger-text" (click)="clearLogo()" [disabled]="!form.logo">
+                移除
+              </button>
+            </div>
+            <p class="hint">建議尺寸：400 × 200 px。支援 JPG、PNG、WebP</p>
+          </div>
+
+          <label>
+            <span>品牌介紹</span>
+            <textarea
+              name="description"
+              rows="4"
+              [(ngModel)]="form.description"
+              placeholder="簡短介紹此品牌..."
+            ></textarea>
+          </label>
+
+          <label>
+            <span>品牌網址別名 <em>*</em></span>
+            <div class="slug-field">
+              <span class="slug-prefix">/brand/</span>
+              <input
+                name="id"
+                [ngModel]="form.id"
+                (ngModelChange)="onSlugInput($event)"
+                required
+                [readonly]="!isCreating()"
+                placeholder="omron"
+              />
+            </div>
+            <small class="hint">完整網址：/brand/{{ form.id || '...' }}</small>
+          </label>
+
+          <div class="row-2">
+            <label>
+              <span>顯示順序</span>
+              <select name="sortOrder" [(ngModel)]="form.sortOrder">
+                @for (option of sortOptions(); track option) {
+                  <option [ngValue]="option">第 {{ option }} 位</option>
+                }
+              </select>
+              <small class="hint">選到已占用順位時，其他品牌會自動順延。</small>
+            </label>
+
+            <div class="status-field">
+              <span class="field-label">狀態</span>
+              <label class="switch">
+                <input type="checkbox" name="enabled" [(ngModel)]="form.enabled" />
+                <span class="slider"></span>
+                <span class="switch-label">{{ form.enabled ? '啟用' : '停用' }}</span>
+              </label>
+            </div>
+          </div>
+        </div>
+
+        <div class="form-actions">
+          <button type="button" class="btn-ghost" (click)="closeDialog()" [disabled]="saving()">取消</button>
+          <button type="submit" class="btn-primary" [disabled]="saving() || uploading()">
+            {{ saving() ? '儲存中...' : '儲存變更' }}
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+}

@@ -76,6 +76,13 @@ export class AdminShell {
         { label: '商品分類' },
       ];
     }
+    if (url.startsWith('/dashboard/brands')) {
+      return [
+        { label: 'Home', link: '/' },
+        { label: '商品管理' },
+        { label: '品牌管理' },
+      ];
+    }
     if (url.startsWith('/dashboard/menus')) {
       return [
         { label: 'Home', link: '/' },

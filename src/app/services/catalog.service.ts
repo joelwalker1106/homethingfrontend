@@ -4,6 +4,7 @@ import { catchError, map, of } from 'rxjs';
 import { NEWS, PROMOS } from '../pages/mainland/data';
 import { NAV_LINKS } from '../components/menu/nav-links';
 import {
+  BrandItem,
   CategoryItem,
   HomeBanner,
   HomeCategory,
@@ -30,6 +31,18 @@ export class CatalogService {
     return this.http
       .get<CategoryItem[]>('/api/categories/manage', { params: { tree: '0' } })
       .pipe(catchError(() => of([] as CategoryItem[])));
+  }
+
+  getBrands() {
+    return this.http
+      .get<BrandItem[]>('/api/brands')
+      .pipe(catchError(() => of([] as BrandItem[])));
+  }
+
+  getBrandsManage() {
+    return this.http
+      .get<BrandItem[]>('/api/brands/manage')
+      .pipe(catchError(() => of([] as BrandItem[])));
   }
 
   getCategory(id: string) {
